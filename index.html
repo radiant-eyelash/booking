@@ -222,7 +222,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-11-29a';
+const VER='2026-11-29b';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -418,6 +418,13 @@ function mineView(){
   ${m.registered?`<div class="sum" style="margin-top:10px"><span>姓名</span><b>${esc(m.name)}</b><span>手機</span><span>${esc(maskPhone(m.phone))}</span><span>生日</span><span>${m.birthday?esc(m.birthday):'—'}</span><span>性別</span><span>${esc(m.gender||'—')}</span><span>加入時間</span><span>${m.joined?esc(m.joined.slice(0,10)):'—'}</span></div>`:'<p class="sub">還沒有會員資料。預約一次或填寫資料後就會建立。</p>'}
   <button class="b1 wide" data-a="mEdit">${m.registered?'修改我的資料':'填寫會員資料'}</button></div>`;
  }
+ const k=S.mk;
+ if(k){
+  h+=`<div class="stat"><div><small>🎁 點數</small><b>${k.points} 點</b></div><div><small>💰 儲值金</small><b>${money(k.balance)}</b></div></div>`;
+  h+=`<div class="card"><b>⭐ ${esc(k.level)}${k.disc<100?`・享 ${k.disc%10?k.disc:k.disc/10} 折`:''}</b><p class="sub" style="margin:4px 0 0">累計消費 ${money(k.spend)}・完成 ${k.count} 次${k.next?`<br>再消費 ${money(k.next.need)}${k.next.needCount?`、${k.next.needCount} 次`:''} 就升級「${esc(k.next.name)}」`:''}${k.pointOn?`<br>每消費 ${money(k.per)} 得 1 點，1 點可折 ${money(k.pointValue)}`:''}</p></div>`;
+  if(k.tickets.length)h+=`<div class="cat" style="margin-top:6px">我的票券 <span class="cnt">${k.tickets.length}</span></div>`+k.tickets.map(t=>`<div class="card" style="border-left:4px solid var(--gold)"><b>🎟 ${esc(t.name)}</b><p class="sub" style="margin:2px 0 0">${t.type==='計次券'?`剩 ${t.left} / ${t.total} 次`:`折抵 ${money(t.amount)}`}${t.expire?`・使用期限 ${esc(t.expire)}`:''}<br>到店結帳時告訴店家要使用即可</p></div>`).join('');
+  if(k.walletLog.length||k.pointLog.length)h+=`<details class="card"><summary><b>儲值金與點數明細</b></summary>${k.walletLog.map(x=>`<p class="sub" style="display:flex;justify-content:space-between;margin:6px 0"><span>${esc(x.time.slice(0,10))} ${esc(x.type)}</span><b>${x.amount>0?'+':'-'}${money(Math.abs(x.amount))}</b></p>`).join('')}${k.pointLog.map(x=>`<p class="sub" style="display:flex;justify-content:space-between;margin:6px 0"><span>${esc(x.time.slice(0,10))} ${esc(x.why)}</span><b>${x.n>0?'+':''}${x.n} 點</b></p>`).join('')}</details>`;
+ }
  h+=`<div class="stat"><div><small>預約紀錄（含已取消）</small><b>${st.count} 筆</b></div><div><small>完成服務</small><b>${st.done} 次</b></div></div>`;
  h+=`<div class="cat" style="margin-top:6px">預約紀錄</div>`+bookingsList();
  return h+`<p class="demo">網頁版本 ${VER}</p>`;
@@ -523,7 +530,7 @@ function bankBox(dp){
 }
 async function loadDates(){B.dates=null;renderModal();const r=await api('dates',{},true);B.dates=r.ok?r.dates:[];if(!r.ok)toast(r.error);renderModal();}
 async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',{date:B.date,dur:totDur(),staff:B.staff||'',svc:B.svc.id},true);B.slots=r.ok?r.slots:[];if(!r.ok)toast(r.error);renderModal();}
-async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.merrLoad=r.ok?'':(r.error||'讀取失敗');S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
+async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.merrLoad=r.ok?'':(r.error||'讀取失敗');S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;S.mk=r.mk||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
 function openMEdit(){const m=S.member||{};S.mf={name:m.name||'',phone:'',gender:m.gender||'',birthday:m.birthday||''};S.medit=true;S.merr='';}
 function enter(){const k=curKind();if(k==='date'&&!B.dates)loadDates();else if(k==='time')loadSlots();else renderModal();}
 function validate(){const f=B.f;f.name=f.name.trim();f.phone=f.phone.replace(/[\s-]/g,'');if(!f.name)return'請填寫姓名';if(!/^09\d{8}$/.test(f.phone))return'手機號碼請填 09 開頭的10碼數字';if(f.last5&&!/^\d{5}$/.test(f.last5))return'匯款後五碼要是5位數字';if(cfg.consent&&!B.consent)return'請先閱讀並勾選同意書';if(!B.agree)return'請先勾選同意訂金規定';return'';}
