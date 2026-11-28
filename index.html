@@ -318,11 +318,13 @@ function demoHandle(a,d){
 async function api(action,data,get){
  data=data||{};
  if(DEMO)return new Promise(r=>setTimeout(()=>r(demoHandle(action,data)),200));
+ if(data.idToken!==undefined&&window.liff&&liffReady){try{const at=liff.getAccessToken();if(at)data=Object.assign({},data,{accessToken:at});}catch(_){}}
  try{let r;
   if(get)r=await fetch(CONFIG.API_URL+'?'+new URLSearchParams(Object.assign({action},data)));
   else r=await fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},data))});
   const j=await r.json();
-  if(!j.ok&&/LINE 登入已過期/.test(j.error||'')&&window.liff&&liffReady&&!ADMIN){toast('正在重新登入 LINE…');setTimeout(relogin,800);}
+  if(!j.ok&&/LINE 登入已過期/.test(j.error||'')&&window.liff&&liffReady&&!ADMIN)reloginOnce();
+  if(j.ok&&data.accessToken){try{sessionStorage.removeItem('lash-relogin');}catch(_){}}
   return j;
  }catch(e){return{ok:false,error:'連線失敗，請檢查網路後再試一次'};}
 }
@@ -330,14 +332,19 @@ async function api(action,data,get){
 /* ---------- LINE ---------- */
 let idToken='';
 let liffReady=false;
-function tokenFresh(){try{const t=liff.getDecodedIDToken();return !!(t&&t.exp*1000>Date.now()+5*60000);}catch(e){return false;}}
-function relogin(){try{if(liff.isLoggedIn())liff.logout();}catch(e){}liff.login({redirectUri:location.href});}
+// 在 LINE 裡面（LIFF 瀏覽器）不能重新登入，只能請客人關掉再開；在一般瀏覽器最多自動重登一次，避免無限循環
+function reloginOnce(){
+ let tried=false;try{tried=sessionStorage.getItem('lash-relogin')==='1';}catch(_){}
+ const inLine=(()=>{try{return liff.isInClient();}catch(_){return false;}})();
+ if(inLine||tried){toast('LINE 登入狀態異常，請關掉這個頁面，再從官方帳號選單重新打開');return;}
+ try{sessionStorage.setItem('lash-relogin','1');}catch(_){}
+ toast('正在重新登入 LINE…');setTimeout(()=>{try{if(liff.isLoggedIn())liff.logout();}catch(_){}liff.login({redirectUri:location.href});},800);
+}
 async function initLiff(force){
  if(DEMO||!CONFIG.LIFF_ID||!window.liff)return;
  try{if(!liffReady){await liff.init({liffId:CONFIG.LIFF_ID});liffReady=true;}
   if(!liff.isLoggedIn()){if(force)liff.login({redirectUri:location.href});return;}
-  if(!tokenFresh()){idToken='';if(force)relogin();return;}
-  idToken=liff.getIDToken()||'';
+  idToken=liff.getIDToken()||'line';
  }catch(e){}
 }
 
@@ -517,7 +524,6 @@ async function clientAct(a,el){
  if(a==='copy'){try{await navigator.clipboard.writeText(el.dataset.v);toast('已複製');}catch(e){toast('無法複製，請長按文字自行複製');}return;}
  if(a==='submit'){
   const e=validate();if(e){B.err=e;renderModal();return;}
-  if(!DEMO&&window.liff&&liffReady&&liff.isLoggedIn()){if(tokenFresh())idToken=liff.getIDToken()||idToken;else{B.err='LINE 登入已過期，正在重新登入，回來後請再送出一次';renderModal();setTimeout(relogin,1200);return;}}
   B.busy=true;renderModal();
   const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent},B.f));
   B.busy=false;
