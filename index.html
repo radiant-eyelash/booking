@@ -166,6 +166,35 @@ select{width:100%;font:16px var(--fb),"Noto Sans TC",sans-serif;color:var(--ink)
 .svc h3,.cat,.sh h2,.notice b,.card>b{font-family:var(--fh),var(--fb),sans-serif}
 .fprev{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px}
 .fprev .t{font:700 22px/1.3 var(--fh),sans-serif;margin:0 0 4px}.fprev p{margin:0;font-size:15px}
+.svc{cursor:pointer;transition:border-color .15s}.svc:hover{border-color:var(--gold)}
+.sheet.view{position:relative;overflow:hidden}
+.sheet.view .sb{padding:0}
+.xf{position:absolute;top:12px;right:12px;z-index:3;background:rgba(255,255,255,.88);color:#2b2620;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+.gal{position:relative;background:var(--soft)}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.track::-webkit-scrollbar{display:none}
+.track>div{flex:0 0 100%;min-width:0;scroll-snap-align:center;height:min(62vh,100vw,560px);display:grid;place-items:center}
+.track img{width:100%;height:100%;object-fit:cover;display:block}
+.track .ph svg{width:120px;height:76px;color:var(--gold)}
+.dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.65);transition:width .2s}.dots i.on{width:18px;background:#fff}
+.gal .ld{position:absolute;right:12px;bottom:12px;color:#fff}
+.thumbs{display:flex;gap:8px;padding:12px 20px 0;overflow-x:auto}
+.thumbs button{flex:none;width:58px;height:58px;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;background:var(--soft);cursor:pointer}
+.thumbs button.on{border-color:var(--gold)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.vinfo{padding:14px 20px 20px}
+.vinfo h2{margin:0 0 6px;font:700 21px/1.35 var(--fh),var(--fb),sans-serif}
+.vprice{color:var(--gold);font-weight:700;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vmem{margin:8px 0 0;letter-spacing:.1em;font-size:15px}
+.vdesc{white-space:pre-line;font-size:15px;line-height:1.8;margin:10px 0 0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:6px}
+.pcell{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft)}
+.pcell img{width:100%;height:100%;object-fit:cover;display:block}
+.pcell .pb{position:absolute;top:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:15px;line-height:1}
+.pcell .pdel{right:4px}.pcell .pl{left:4px}
+.pcell .cov{position:absolute;left:4px;bottom:4px;background:var(--gold);color:var(--goldink);font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.padd{display:grid;place-items:center;border:2px dashed var(--line);background:none;cursor:pointer;font-size:26px;color:var(--mute);margin:0}
+.padd input{position:absolute;opacity:0;width:1px;height:1px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
 </style>
 </head>
@@ -202,6 +231,10 @@ const SIZES={'小':0.92,'標準':1,'大':1.1,'特大':1.2};
 const fontOk=f=>FONTS.some(x=>x[0]===f)?f:'Noto Sans TC';
 function loadFont(f){const it=FONTS.find(x=>x[0]===f);if(!it||f==='Noto Sans TC')return;const id='gf-'+f.replace(/\s/g,'');if(document.getElementById(id))return;const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(it[2]?':wght@'+it[2]:'')+'&display=swap';document.head.appendChild(l);}
 function applyLook(lk){lk=lk||{};const hd=fontOk(lk.head),bd=fontOk(lk.body);loadFont(hd);loadFont(bd);const st=document.documentElement.style;st.setProperty('--fh','"'+hd+'"');st.setProperty('--fb','"'+bd+'"');st.setProperty('--z',SIZES[lk.size]||1);}
+async function loadImg(src){const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=src;});return im;}
+async function toJpeg(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);}
+async function shrinkFit(file){const u=URL.createObjectURL(file);try{const im=await loadImg(u);for(const [m,q] of [[900,.72],[800,.68],[720,.64],[640,.6],[560,.56],[480,.52]]){const d=await toJpeg(im,m,q);if(d.length<=48000)return d;}return await toJpeg(im,400,.5);}finally{URL.revokeObjectURL(u);}}
+async function thumbOf(src){return toJpeg(await loadImg(src),200,.72);}
 function toast(s){const t=document.createElement('div');t.className='toast';t.textContent=s;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
 const badge=s=>`<span class="badge ${({'待付訂金':'b-wait','已確認':'b-ok','已完成':'b-done','已取消':'b-cancel'})[s]||'b-done'}">${esc(s)}</span>`;
 const LASH=`<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 14c8 12 44 12 52 0"/><path d="M12 19l-5 9M19 22l-3 10M26 24l-1 10M33 24.5v10M40 24l1 10M47 22l3 10M53 19l5 9"/></svg>`;
@@ -245,7 +278,7 @@ const DEMO_ADD=[
  {id:'A3',name:'本店卸睫 續接',desc:'會員免費',price:200,member:0,dur:0,on:true},
  {id:'A4',name:'他店卸睫 續接',desc:'',price:500,member:300,dur:0,on:true}];
 const DEMO_OTHER={consent:'',transfer:true,card:false,email:'owner@example.com',churn:30,bookUrl:'https://sr850769-bit.github.io/booking/',liff:'https://liff.line.me/2012816481-rIj6o1DD'};
-let DEMO_MENU=null,DEMO_MENU_ON=false;
+let DEMO_MENU=null,DEMO_MENU_ON=false;const DEMO_PH={};
 const DEMO_DEP={bank:'示範銀行',code:'000',account:'0000-1234-5678',name:'（請在後台填寫戶名）',policy:'預約請支付訂金，超過12小時未付訂金系統自動取消。',hours:12};
 const D={closed:[1],start:'11:00',end:'23:30',ex:{},owner:false,bk:[],cu:[]};
 (function seed(){const t=tpe().date;const mk=(off,start,sid,name,phone,status,last5,mine)=>{const s=DEMO_SVC.find(x=>x.id===sid);D.bk.push({id:'B'+(1000+D.bk.length),date:addDays(t,off),start,end:toHM(toMin(start)+s.dur),service:s.name,addons:'',price:s.price,deposit:s.deposit,name,phone,first:'否',note:'',last5,status,mine:!!mine});};
@@ -265,6 +298,8 @@ function demoHandle(a,d){
   case 'adminRichMenuOff':DEMO_MENU_ON=false;return{ok:true};
   case 'adminUnsetOwner':D.owner=false;return{ok:true};
   case 'adminSaveKeys':return{ok:true};
+  case 'photos':return{ok:true,imgs:DEMO_PH[d.id]||[]};
+  case 'adminSavePhotos':{DEMO_PH[d.id]=d.imgs;const s=DEMO_SVC.find(x=>x.id===d.id);if(s)s.img=d.thumb;return{ok:true};}
   case 'dates':{const out=[];for(let i=0;i<=30;i++){const ds=addDays(t.date,i);if(dOpen(ds))out.push(ds);}return{ok:true,dates:out};}
   case 'slots':{if(!dOpen(d.date))return{ok:true,slots:[]};const dur=+d.dur;const out=[];for(let m=toMin(D.start);m+dur<=toMin(D.end);m+=30){let ok=!(d.date===t.date&&m<t.min+60);if(ok)ok=!D.bk.some(b=>b.date===d.date&&b.status!=='已取消'&&toMin(b.start)<m+dur&&toMin(b.end)>m);out.push({time:toHM(m),ok});}return{ok:true,slots:out};}
   case 'book':{const s=DEMO_SVC.find(x=>x.id===d.serviceId);if(!/^09\d{8}$/.test(d.phone))return{ok:false,error:'手機號碼格式不正確'};const ad=DEMO_ADD.filter(x=>(d.addons||[]).includes(x.id));const dur=s.dur+ad.reduce((a,x)=>a+x.dur,0);const price=s.price+ad.reduce((a,x)=>a+x.price,0);const id='B'+Date.now().toString().slice(-8);D.bk.push({id,date:d.date,start:d.time,end:toHM(toMin(d.time)+dur),service:s.name,addons:ad.map(x=>x.name).join('、'),price,deposit:s.deposit,name:d.name,phone:d.phone,first:d.first,note:d.note,last5:d.last5||'',status:'待付訂金',payMethod:d.payMethod||'轉帳',source:'LINE',mine:true});return{ok:true,id,status:'待付訂金',deposit:s.deposit,payMethod:d.payMethod||'轉帳'};}
@@ -325,7 +360,7 @@ function svcView(){
  const cats=[];cfg.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
  for(const c of cats){const list=cfg.services.filter(s=>s.cat===c);
   h+=`<div class="cat" id="cat-${cats.indexOf(c)}">${esc(c)} <span class="cnt">${list.length}</span></div>`;
-  h+=list.map(s=>`<div class="svc"><div class="thumb">${pic(s.img)}</div><div><h3>${esc(s.name)}</h3><p class="d">${esc(s.desc)}</p><div class="meta"><span class="price">${money(s.price)}</span>${s.member?`<span class="mem">會員價 ${money(s.member)}</span>`:''}<span class="dur">${I.clock}${s.dur} 分鐘</span></div></div><button class="go" data-a="pick" data-id="${esc(s.id)}">預約</button></div>`).join('');}
+  h+=list.map(s=>`<div class="svc" data-a="view" data-id="${esc(s.id)}" role="button" tabindex="0" aria-label="查看 ${esc(s.name)} 的照片和說明"><div class="thumb">${pic(s.img)}</div><div><h3>${esc(s.name)}</h3><p class="d">${esc(s.desc)}</p><div class="meta"><span class="price">${money(s.price)}</span>${s.member?`<span class="mem">會員價 ${money(s.member)}</span>`:''}<span class="dur">${I.clock}${s.dur} 分鐘</span></div></div><button class="go" data-a="pick" data-id="${esc(s.id)}">預約</button></div>`).join('');}
  return h;
 }
 function contactView(){
@@ -340,6 +375,29 @@ function mineView(){
  ${b.status==='待付訂金'&&!b.last5&&(!cfg.pay||cfg.pay.transfer)?`${bankBox(cfg.deposit)}<div class="inline"><input inputmode="numeric" maxlength="5" placeholder="匯款後五碼" id="l5-${esc(b.id)}" aria-label="匯款後五碼"><button class="go" data-a="pay" data-id="${esc(b.id)}">送出</button></div>`:''}
  ${b.status==='待付訂金'&&b.last5?`<p class="sub">已填寫後五碼，等待店家確認收款。</p>`:''}</div>`).join('')+`<p class="sub" style="text-align:center">改期或取消，請直接在LINE聊天室傳訊息給我們。</p>`;
 }
+/* 項目預覽 */
+const P={id:null,imgs:null,i:0,loading:false};
+function renderView(){
+ if(!P.id){modal.innerHTML='';document.body.style.overflow='';return;}
+ const s=cfg.services.find(x=>x.id===P.id);if(!s){P.id=null;return renderView();}
+ document.body.style.overflow='hidden';
+ const imgs=P.imgs&&P.imgs.length?P.imgs:(s.img?[s.img]:[]);
+ const slides=imgs.length?imgs.map((u,i)=>`<div><img src="${esc(u)}" alt="${esc(s.name)} 照片 ${i+1}" ${i?'loading="lazy"':''}></div>`).join(''):`<div class="ph">${LASH}</div>`;
+ modal.innerHTML=`<div class="mask" data-a="vClose"><div class="sheet view" role="dialog" aria-modal="true" aria-label="${esc(s.name)}"><button class="x xf" data-a="vClose" aria-label="關閉">×</button>
+ <div class="sb"><div class="gal"><div class="track" id="vtrack">${slides}</div>${imgs.length>1?`<div class="dots">${imgs.map((_,i)=>`<i class="${i===P.i?'on':''}"></i>`).join('')}</div>`:''}${P.loading?'<span class="ld spin"></span>':''}</div>
+ ${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="${i===P.i?'on':''}" data-a="vThumb" data-i="${i}" aria-label="第 ${i+1} 張"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
+ <div class="vinfo"><h2>${esc(s.name)}</h2><div class="meta"><span class="vprice">${money(s.price)}</span><span class="dur">${I.clock}${s.dur} 分鐘</span></div>
+ ${s.member?`<p class="vmem">【會員價 ${money(s.member)}】</p>`:''}${s.desc?`<p class="vdesc">${esc(s.desc)}</p>`:''}</div></div>
+ <div class="sf"><div class="row"><button class="b1" data-a="vBook">立即預約</button></div></div></div></div>`;
+ const tr=document.getElementById('vtrack');
+ if(tr){if(P.i)tr.scrollLeft=P.i*tr.clientWidth;tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));if(i!==P.i){P.i=i;modal.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===i));modal.querySelectorAll('.thumbs button').forEach((d,k)=>d.classList.toggle('on',k===i));}},{passive:true});}
+}
+async function openView(id){
+ Object.assign(P,{id,imgs:null,i:0,loading:true});renderView();
+ const r=await api('photos',{id},true);
+ if(P.id!==id)return;P.loading=false;if(r.ok&&r.imgs&&r.imgs.length)P.imgs=r.imgs;renderView();
+}
+function viewGo(i){const tr=document.getElementById('vtrack');if(tr)tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});}
 /* 預約流程 */
 const steps=()=>cfg.addons&&cfg.addons.length?['add','date','time','info']:['date','time','info'];
 const curKind=()=>steps()[B.step-1];
@@ -419,6 +477,10 @@ async function clientAct(a,el){
  B.err='';
  if(a==='tab'){S.tab=el.dataset.v;if(S.tab==='mine'&&(DEMO||idToken))loadMine();else render();return;}
  if(a==='jump'){S.tab='svc';render();const c=document.getElementById('cat-0');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(a==='view'){openView(el.dataset.id);return;}
+ if(a==='vClose'){P.id=null;renderView();return;}
+ if(a==='vThumb'){viewGo(+el.dataset.i);return;}
+ if(a==='vBook'){const id=P.id;P.id=null;renderView();return clientAct('pick',{dataset:{id}});}
  if(a==='pick'){Object.assign(B,{open:true,step:1,svc:cfg.services.find(s=>s.id===el.dataset.id),add:[],date:'',time:'',slots:null,agree:false,consent:false,result:null,busy:false});enter();return;}
  if(a==='close'||(a==='maskclose'&&el===document.querySelector('.mask'))){if(B.busy)return;B.open=false;renderModal();return;}
  if(a==='addon'){const id=el.dataset.id;B.add=B.add.includes(id)?B.add.filter(x=>x!==id):B.add.concat(id);B.time='';renderModal();return;}
@@ -615,7 +677,8 @@ function renderEdit(){
  const e=A.edit,it=e.item,svc=e.k==='svc';
  const cats=[...new Set(A.data.services.map(s=>s.cat))];
  const f=(key,lab,num,extra)=>`<label for="e-${key}">${lab}</label><input id="e-${key}" data-e="${key}" ${num?'type="number" min="0" inputmode="numeric"':''} value="${esc(it[key]??'')}" ${extra||''}>`;
- let b=`<div class="imgrow"><div class="thumb big">${pic(it.img)}</div><div><label class="up">上傳照片<input type="file" accept="image/*" data-img="item"></label>${it.img?'<button class="copy" data-a="rmImg">移除照片</button>':''}<p class="sub" style="margin:4px 0 0">選填，會自動縮小。</p></div></div>`;
+ let b='';
+ if(svc){const ims=e.imgs||[];b+=`<label>照片（第一張是封面，最多 5 張，點 ‹ 可往前移）</label>${e.imgs===null?'<p class="sub"><span class="spin"></span> 載入照片中…</p>':`<div class="pgrid">${ims.map((u,i)=>`<div class="pcell"><img src="${esc(u)}" alt="第 ${i+1} 張"><button class="pb pdel" data-a="pDel" data-i="${i}" aria-label="刪除第 ${i+1} 張">×</button>${i?`<button class="pb pl" data-a="pLeft" data-i="${i}" aria-label="往前移">‹</button>`:'<span class="cov">封面</span>'}</div>`).join('')}${ims.length<5?'<label class="pcell padd" aria-label="上傳照片">＋<input type="file" accept="image/*" multiple data-img="item"></label>':''}</div>`}${e.upl?'<p class="sub"><span class="spin"></span> 處理照片中…</p>':''}<p class="sub" style="margin:4px 0 0">可一次選多張，會自動壓縮。客人點項目時可以左右滑看照片。</p>`;}
  if(svc)b+=f('cat','分類（打新的名稱就會新增一個分類）',0,'list="catlist"')+`<datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
  b+=f('name','名稱 <em>*</em>')+`<label for="e-desc">說明</label><textarea id="e-desc" data-e="desc" maxlength="400">${esc(it.desc||'')}</textarea>`;
  b+=`<div class="two">${f('price','價格 <em>*</em>',1)}${f('member','會員價（0＝不顯示）',1)}</div><div class="two">${f('dur',svc?'服務時間（分鐘）<em>*</em>':'多佔用幾分鐘（0＝不佔用）',1)}${svc?f('deposit','訂金',1):'<div></div>'}</div>`;
@@ -678,17 +741,20 @@ async function adminAct(a,el){
  if(a==='owner'){
   if(!DEMO&&!idToken){if(CONFIG.LIFF_ID&&window.liff){await initLiff(true);if(!idToken)return;}else{toast('請在LINE裡打開後台網址');return;}}
   const r=await api('adminSetOwner',{pw:A.pw,idToken});if(r.ok){toast('設定完成');loadAdmin();}else toast(r.error);return;}
- if(a==='newSvc'||a==='newAdd'){const svc=a==='newSvc';A.edit={k:svc?'svc':'add',i:-1,item:svc?{id:'S'+Date.now().toString(36),cat:(A.data.services[0]||{}).cat||'',name:'',desc:'',price:'',member:0,dur:'',deposit:300,img:'',on:true}:{id:'A'+Date.now().toString(36),name:'',desc:'',price:'',member:0,dur:0,on:true}};renderEdit();return;}
- if(a==='edit'){const k=el.dataset.k,arr=k==='svc'?A.data.services:A.data.addons;A.edit={k,i:+el.dataset.i,item:clone(arr[+el.dataset.i])};renderEdit();return;}
+ if(a==='newSvc'||a==='newAdd'){const svc=a==='newSvc';A.edit={imgs:[],dirty:false,k:svc?'svc':'add',i:-1,item:svc?{id:'S'+Date.now().toString(36),cat:(A.data.services[0]||{}).cat||'',name:'',desc:'',price:'',member:0,dur:'',deposit:300,img:'',on:true}:{id:'A'+Date.now().toString(36),name:'',desc:'',price:'',member:0,dur:0,on:true}};renderEdit();return;}
+ if(a==='edit'){const k=el.dataset.k,arr=k==='svc'?A.data.services:A.data.addons;const ed={k,i:+el.dataset.i,item:clone(arr[+el.dataset.i]),imgs:k==='svc'?null:[],dirty:false};A.edit=ed;renderEdit();if(k==='svc'){api('photos',{id:ed.item.id},true).then(r=>{if(A.edit!==ed)return;ed.imgs=r.ok?(r.imgs||[]):[];renderEdit();});}return;}
  if(a==='edClose'){if(!A.busy){A.edit=null;renderEdit();}return;}
- if(a==='rmImg'){A.edit.item.img='';renderEdit();return;}
+ if(a==='pDel'){A.edit.imgs.splice(+el.dataset.i,1);A.edit.dirty=true;renderEdit();return;}
+ if(a==='pLeft'){const g=A.edit.imgs,i=+el.dataset.i;[g[i-1],g[i]]=[g[i],g[i-1]];A.edit.dirty=true;renderEdit();return;}
  if(a==='del'){A.edit.del=true;renderEdit();return;}
  if(a==='delNo'){A.edit.del=false;renderEdit();return;}
  if(a==='delYes'){const arr=A.edit.k==='svc'?A.data.services:A.data.addons;const nm=A.edit.item.name;arr.splice(A.edit.i,1);A.edit=null;renderEdit();renderAdmin();await saveItems(`已刪除「${nm}」`);return;}
  if(a==='saveItem'){const e=A.edit,it=e.item,svc=e.k==='svc';it.name=String(it.name||'').trim();if(svc)it.cat=String(it.cat||'').trim()||'其他';for(const k of ['price','member','dur','deposit'])if(k in it)it[k]=Math.max(0,Math.round(+it[k]||0));
   if(!it.name){e.err='請填寫名稱';renderEdit();return;}if(svc&&!it.dur){e.err='請填寫服務時間';renderEdit();return;}
   const arr=svc?A.data.services:A.data.addons;if(e.i<0){if(svc){let j=-1;arr.forEach((s,n)=>{if(s.cat===it.cat)j=n;});if(j<0)arr.push(it);else arr.splice(j+1,0,it);}else arr.push(it);}else arr[e.i]=it;
-  A.busy=true;renderEdit();const ok=await saveItems('已儲存');A.busy=false;if(ok){A.edit=null;renderEdit();renderAdmin();}else renderEdit();return;}
+  A.busy=true;renderEdit();let ok=await saveItems(svc&&e.dirty?'項目已儲存，正在上傳照片…':'已儲存');
+  if(ok&&svc&&e.dirty){const ims=e.imgs||[];let th='';try{th=ims[0]?await thumbOf(ims[0]):'';}catch(_){}const r=await api('adminSavePhotos',{pw:A.pw,id:it.id,thumb:th,imgs:ims});if(r.ok){it.img=th;toast('照片已儲存');}else{ok=false;toast(r.error||'照片儲存失敗');}}
+  A.busy=false;if(ok){A.edit=null;renderEdit();renderAdmin();}else renderEdit();return;}
  if(a==='onoff'){const arr=el.dataset.k==='svc'?A.data.services:A.data.addons,s=arr[+el.dataset.i];s.on=s.on===false;renderAdmin();await saveItems(s.on?`「${s.name}」已上架`:`「${s.name}」已下架，客人看不到`);return;}
  if(a==='mv'){const svc=el.dataset.k==='svc',arr=svc?A.data.services:A.data.addons,i=+el.dataset.i,dir=+el.dataset.v;let j=i+dir;while(svc&&j>=0&&j<arr.length&&arr[j].cat!==arr[i].cat)j+=dir;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];renderAdmin();await saveItems('順序已更新');return;}
  if(a==='rmLogo'){readShop();A.data.shop.logo='';renderAdmin();return;}
@@ -720,10 +786,12 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.da
  if(t.dataset&&t.dataset.nadd&&A.nb){const id=t.dataset.nadd;A.nb.addons=t.checked?A.nb.addons.concat(id):A.nb.addons.filter(x=>x!==id);A.nb.conflict=false;}
  if(t.dataset&&t.dataset.n&&A.nb&&t.tagName==='SELECT'){A.nb[t.dataset.n]=t.value;A.nb.conflict=false;}
  if(t.dataset&&t.dataset.mt!==undefined&&A.menu){A.menu.cells[+t.dataset.mt].type=t.value;renderAdmin();}
- if(t.dataset&&t.dataset.img&&t.files&&t.files[0]){const kind=t.dataset.img;if(kind==='menu'){const u=URL.createObjectURL(t.files[0]);const im=new Image();im.onload=()=>{A.menuImg=im;renderAdmin();};im.onerror=()=>toast('這張圖片無法讀取');im.src=u;return;}let url;try{url=await shrink(t.files[0],kind==='logo'?200:280);}catch(_){toast('這張圖片無法讀取，請換一張');return;}
+ if(t.dataset&&t.dataset.img&&t.files&&t.files[0]){const kind=t.dataset.img;if(kind==='menu'){const u=URL.createObjectURL(t.files[0]);const im=new Image();im.onload=()=>{A.menuImg=im;renderAdmin();};im.onerror=()=>toast('這張圖片無法讀取');im.src=u;return;}
+  if(kind==='item'&&A.edit){const ed=A.edit,files=[...t.files].slice(0,5-(ed.imgs||[]).length);if([...t.files].length>files.length)toast('最多 5 張照片');ed.upl=true;renderEdit();for(const f of files){try{const u=await shrinkFit(f);(ed.imgs=ed.imgs||[]).push(u);ed.dirty=true;}catch(_){toast('有一張圖片無法讀取，已略過');}}ed.upl=false;if(A.edit===ed)renderEdit();return;}
+  let url;try{url=await shrink(t.files[0],kind==='logo'?200:280);}catch(_){toast('這張圖片無法讀取，請換一張');return;}
   if(kind==='logo'){readShop();A.data.shop.logo=url;renderAdmin();toast('店標已換好，記得按「儲存店家設定」');}else if(A.edit){A.edit.item.img=url;renderEdit();}}});
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)B.f[f]=e.target.value;const ek=e.target.dataset&&e.target.dataset.e;if(ek&&A.edit)A.edit.item[ek]=e.target.value;const nk=e.target.dataset&&e.target.dataset.n;if(nk&&A.nb){A.nb[nk]=e.target.value;A.nb.conflict=false;}const mk=e.target.dataset&&e.target.dataset.m;if(mk&&A.menu){const[k,i]=mk.split(':');if(i!==undefined)A.menu.cells[+i][k]=e.target.value;else A.menu[k]=e.target.value;drawPreview();}if(e.target.id==='q'){A.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=document.getElementById('q');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&B.open&&!B.busy){B.open=false;renderModal();}if(e.key==='Escape'&&A.edit&&!A.busy){A.edit=null;renderEdit();}if(e.key==='Escape'&&A.nb&&!A.busy){A.nb=null;renderNb();}if(e.key==='Enter'&&e.target.id==='pw'){e.preventDefault();adminAct('login');}});
+document.addEventListener('keydown',e=>{if(P.id){if(e.key==='Escape'){P.id=null;renderView();return;}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){viewGo(Math.max(0,P.i+(e.key==='ArrowRight'?1:-1)));return;}}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='view'){openView(e.target.dataset.id);return;}if(e.key==='Escape'&&B.open&&!B.busy){B.open=false;renderModal();}if(e.key==='Escape'&&A.edit&&!A.busy){A.edit=null;renderEdit();}if(e.key==='Escape'&&A.nb&&!A.busy){A.nb=null;renderNb();}if(e.key==='Enter'&&e.target.id==='pw'){e.preventDefault();adminAct('login');}});
 addEventListener('hashchange',()=>location.reload());
 
 /* ---------- 啟動 ---------- */
