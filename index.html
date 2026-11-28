@@ -601,8 +601,8 @@ function renderNb(){
 }
 /* 圖文選單 */
 const LAY={six:{c:3,r:2,h:1686,t:'6 格'},four:{c:2,r:2,h:1686,t:'4 格'},three:{c:3,r:1,h:843,t:'3 格（矮版）'},two:{c:2,r:1,h:843,t:'2 格（矮版）'}};
-const MTYPE=[['book','線上預約'],['mine','我的預約'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
-function defMenu(d){const L=d.shop.links||{};return{layout:'six',bar:'預約選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'線上預約',type:'book',value:''},{label:'我的預約',type:'mine',value:''},{label:'價目表',type:'book',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'地圖導航',type:'link',value:L.map||''},{label:'聯絡我們',type:'contact',value:''}]};}
+const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmine','在聊天室看我的預約'],['book','開啟預約網頁'],['mine','開啟我的預約網頁'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
+function defMenu(d){const L=d.shop.links||{};return{layout:'six',bar:'預約選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的預約',type:'chatmine',value:''},{label:'價目表',type:'book',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'地圖導航',type:'link',value:L.map||''},{label:'聯絡我們',type:'contact',value:''}]};}
 function adminMenu(d){
  if(!A.menu)A.menu=Object.assign(defMenu(d),clone(d.menu||{}));
  const m=A.menu,L=LAY[m.layout],n=L.c*L.r;
@@ -800,7 +800,7 @@ addEventListener('hashchange',()=>location.reload());
  const r=await api('config',{},true);
  if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+(ADMIN?'｜後台':'｜線上預約');}else S.err=r.error;
  if(ADMIN){if(A.pw){A.busy=true;renderAdmin();loadAdmin();}else renderAdmin();}
- else{const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact')){S.tab=t;if(t==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
+ else{const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');setTimeout(()=>goCard(pay),400);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact')){S.tab=t;if(t==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
 })();
 }
 </script>
