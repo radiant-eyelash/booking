@@ -12,15 +12,15 @@
    PICTURE: 灰褐漸層的店家封面，圓形店標、店名與資訊膠囊
    COLOUR and TYPE: 米白底、白色卡片、奶茶金按鈕、深墨字；思源黑體
    LAYOUT: 單欄最寬640px，黏頂分頁，分類標題加數量，預約流程用底部彈出視窗 */
-:root{color-scheme:light dark;--bg:light-dark(#f5f2ec,#17150f);--card:light-dark(#ffffff,#221f19);--ink:light-dark(#2b2620,#f2ece2);--mute:light-dark(#8b8277,#a89e90);--soft:light-dark(#efe9df,#2e2a22);--line:light-dark(#ebe4d8,#36312a);--gold:light-dark(#c8a96a,#cfae6c);--goldink:#2d2414;--ok:light-dark(#3d7f58,#7cc79a);--warn:light-dark(#a8722a,#e3b06a);--danger:light-dark(#b23b30,#ef8b80)}
+:root{--fb:"Noto Sans TC";--fh:"Noto Sans TC";--z:1;color-scheme:light dark;--bg:light-dark(#f5f2ec,#17150f);--card:light-dark(#ffffff,#221f19);--ink:light-dark(#2b2620,#f2ece2);--mute:light-dark(#8b8277,#a89e90);--soft:light-dark(#efe9df,#2e2a22);--line:light-dark(#ebe4d8,#36312a);--gold:light-dark(#c8a96a,#cfae6c);--goldink:#2d2414;--ok:light-dark(#3d7f58,#7cc79a);--warn:light-dark(#a8722a,#e3b06a);--danger:light-dark(#b23b30,#ef8b80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--fb),"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 .hero{background:linear-gradient(180deg,#5e5a54 0%,#8d877e 45%,#d8d2c8 100%);color:#fff;text-align:center;padding:40px 16px 34px}
 .logo{width:84px;height:84px;border-radius:22px;background:#fff;margin:0 auto 14px;display:grid;place-items:center;color:#5e5a54;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .logo svg{width:54px;height:34px}
-.hero h1{font:700 clamp(26px,6vw,34px)/1.15 "Noto Sans TC",sans-serif;margin:0 0 14px;letter-spacing:.04em;text-wrap:balance;text-shadow:0 1px 6px rgba(0,0,0,.2)}
+.hero h1{font:700 clamp(26px,6vw,34px)/1.15 var(--fh),"Noto Sans TC",sans-serif;margin:0 0 14px;letter-spacing:.04em;text-wrap:balance;text-shadow:0 1px 6px rgba(0,0,0,.2)}
 .pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:18px}
 .pill{display:inline-flex;align-items:center;gap:5px;background:rgba(40,36,30,.55);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap;color:#fff;text-decoration:none}
 .pill svg{width:14px;height:14px}
@@ -92,7 +92,7 @@ button{font:inherit;color:inherit}
 .slot.on{border-color:var(--gold);background:var(--gold);color:var(--goldink);font-weight:700}
 label{display:block;font-weight:500;font-size:14px;margin:12px 0 4px}
 label em{color:var(--danger);font-style:normal}
-input,textarea{width:100%;font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+input,textarea{width:100%;font:16px var(--fb),"Noto Sans TC",sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
 textarea{min-height:76px;resize:vertical}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .seg{display:flex;gap:8px}
@@ -157,11 +157,15 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 .mcv{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0}
 .cellrow{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .cellrow .full{grid-column:1/-1}
-select{width:100%;font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+select{width:100%;font:16px var(--fb),"Noto Sans TC",sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
 .colors{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.colors label{display:flex;align-items:center;gap:6px;margin:8px 0}
 .colors input[type=color]{width:46px;height:40px;padding:2px;min-height:0}
 .consent{max-height:160px;overflow:auto;white-space:pre-line;font-size:13px;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:12px}
 .ok-t{color:var(--ok)}.warn-t{color:var(--warn)}
+.hero,.wrap,.sheet{zoom:var(--z)}
+.svc h3,.cat,.sh h2,.notice b,.card>b{font-family:var(--fh),var(--fb),sans-serif}
+.fprev{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px}
+.fprev .t{font:700 22px/1.3 var(--fh),sans-serif;margin:0 0 4px}.fprev p{margin:0;font-size:15px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
 </style>
 </head>
@@ -193,6 +197,11 @@ const toHM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart
 const clone=o=>JSON.parse(JSON.stringify(o));
 const pic=(src,cls)=>src?`<img class="${cls||''}" src="${esc(src)}" alt="">`:LASH;
 async function shrink(file,max){const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url;});const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75);}finally{URL.revokeObjectURL(url);}}
+const FONTS=[['Noto Sans TC','思源黑體（預設，俐落好讀）','400;500;700'],['Noto Serif TC','思源宋體（典雅）','400;700'],['LXGW WenKai TC','霞鶩文楷（手寫楷書感）','400;700'],['Iansui','芫荽（溫柔手寫）',''],['Huninn','粉圓（圓潤可愛）',''],['Chiron Sung HK','昭源宋體（細緻宋體）','400;700'],['Chiron Hei HK','昭源黑體（現代黑體）','400;700']];
+const SIZES={'小':0.92,'標準':1,'大':1.1,'特大':1.2};
+const fontOk=f=>FONTS.some(x=>x[0]===f)?f:'Noto Sans TC';
+function loadFont(f){const it=FONTS.find(x=>x[0]===f);if(!it||f==='Noto Sans TC')return;const id='gf-'+f.replace(/\s/g,'');if(document.getElementById(id))return;const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(it[2]?':wght@'+it[2]:'')+'&display=swap';document.head.appendChild(l);}
+function applyLook(lk){lk=lk||{};const hd=fontOk(lk.head),bd=fontOk(lk.body);loadFont(hd);loadFont(bd);const st=document.documentElement.style;st.setProperty('--fh','"'+hd+'"');st.setProperty('--fb','"'+bd+'"');st.setProperty('--z',SIZES[lk.size]||1);}
 function toast(s){const t=document.createElement('div');t.className='toast';t.textContent=s;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
 const badge=s=>`<span class="badge ${({'待付訂金':'b-wait','已確認':'b-ok','已完成':'b-done','已取消':'b-cancel'})[s]||'b-done'}">${esc(s)}</span>`;
 const LASH=`<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 14c8 12 44 12 52 0"/><path d="M12 19l-5 9M19 22l-3 10M26 24l-1 10M33 24.5v10M40 24l1 10M47 22l3 10M53 19l5 9"/></svg>`;
@@ -209,7 +218,7 @@ const I={
 };
 
 /* ---------- 示範資料（正式上線後改在 Google 試算表編輯） ---------- */
-const DEMO_SHOP={shop:'曜顏室 · 藝術美睫設計',logo:'',hours:'11:00 – 23:30',phone:'0970236679',address:'高雄市新興區復橫一路91號',
+const DEMO_SHOP={shop:'曜顏室 · 藝術美睫設計',logo:'',look:{head:'Noto Sans TC',body:'Noto Sans TC',size:'標準'},hours:'11:00 – 23:30',phone:'0970236679',address:'高雄市新興區復橫一路91號',
  notice:'📣 新客 9折 體驗優惠 ✨\n\n✨獨家兩大特色：\n｜iPad眼型分析、設計\n✔️根據三庭五眼分析，模擬嫁接後的樣子。\n\n｜專屬下午茶甜點，享受一段美好放鬆小時光🍮\n不限消費金額都能享用（純卸睫不提供），菜單不定時更換。\n\n‼️我不用AI改/發作品，全是真實拍攝！請放心技術😊',
  links:{instagram:'https://www.instagram.com/radianteyelash_',line:'https://line.me/R/ti/p/@jux2303z',map:'https://share.google/hbAPdiIhGPMHD5pqc',email:'radiant.eyelash2026@gmail.com'}};
 const DEMO_SVC=[
@@ -621,6 +630,11 @@ function adminShop(d){
  return `<div class="card"><b>店家資料</b><div class="imgrow"><div class="logo sm">${pic(s.logo)}</div><div><label class="up">上傳店標<input type="file" accept="image/*" data-img="logo"></label>${s.logo?'<button class="copy" data-a="rmLogo">移除</button>':''}</div></div>
  ${f('s-shop','店名',s.shop)}${f('s-hours','營業時間（只是顯示用，可預約時段在「營業日」設定）',s.hours)}${f('s-phone','電話',s.phone,'tel')}${f('s-address','地址',s.address)}
  <label for="s-notice">公告（客人一進來就會看到）</label><textarea id="s-notice" style="min-height:170px">${esc(s.notice)}</textarea></div>
+ <div class="card"><b>文字與字體</b><p class="sub" style="margin:4px 0 0">選了會馬上預覽，按最下面「儲存店家設定」後客人的預約頁也會換。</p>
+ <label for="s-fh">店名和標題字體</label><select id="s-fh" data-look="head">${FONTS.map(([v,t])=>`<option value="${v}" ${fontOk((s.look||{}).head)===v?'selected':''}>${t}</option>`).join('')}</select>
+ <label for="s-fb">內文字體</label><select id="s-fb" data-look="body">${FONTS.map(([v,t])=>`<option value="${v}" ${fontOk((s.look||{}).body)===v?'selected':''}>${t}</option>`).join('')}</select>
+ <label for="s-fs">字體大小</label><select id="s-fs" data-look="size">${Object.keys(SIZES).map(k=>`<option value="${k}" ${((s.look||{}).size||'標準')===k?'selected':''}>${k}</option>`).join('')}</select>
+ <div class="fprev"><p class="t">${esc(s.shop||'曜顏室')}</p><p>預約請支付訂金，期待見到你～ 0123456789</p></div></div>
  <div class="card"><b>連結（不用的留空）</b>${f('s-ig','Instagram 網址',L.instagram)}${f('s-line','LINE 加好友網址',L.line)}${f('s-map','Google 地圖網址',L.map)}${f('s-email','Email',L.email,'email')}</div>
  <div class="card"><b>訂金與匯款</b><div class="two">${f('d-bank','銀行名稱',p.bank)}${f('d-code','銀行代碼',p.code)}</div>${f('d-account','帳號',p.account)}${f('d-name','戶名',p.name)}${f('d-hours','預約後幾小時內要付訂金',p.hours,'number')}<label for="d-policy">訂金規定（客人送出前要勾選同意）</label><textarea id="d-policy">${esc(p.policy)}</textarea></div>
  <div class="card"><b>付款方式</b>
@@ -641,16 +655,17 @@ function adminShop(d){
 function readShop(){
  const v=id=>{const el=document.getElementById(id);return el?el.value.trim():null;};if(v('s-shop')===null)return;
  const s=A.data.shop,p=A.data.deposit;
+ if(document.getElementById('s-fh'))s.look={head:document.getElementById('s-fh').value,body:document.getElementById('s-fb').value,size:document.getElementById('s-fs').value};
  Object.assign(s,{shop:v('s-shop'),hours:v('s-hours'),phone:v('s-phone'),address:v('s-address'),notice:document.getElementById('s-notice').value,links:{instagram:v('s-ig'),line:v('s-line'),map:v('s-map'),email:v('s-email')}});
  if(A.data.other&&document.getElementById('o-card')){Object.assign(A.data.other,{transfer:document.getElementById('o-transfer').checked,card:document.getElementById('o-card').checked,consent:document.getElementById('o-consent').value.trim(),email:v('o-email'),churn:Math.max(1,Math.round(+v('o-churn')||30)),bookUrl:v('o-book'),liff:v('o-liff')});}
  Object.assign(p,{bank:v('d-bank'),code:v('d-code'),account:v('d-account'),name:v('d-name'),hours:Math.max(1,Math.round(+v('d-hours')||12)),policy:document.getElementById('d-policy').value.trim()});
 }
 async function saveItems(msg){const r=await api('adminSaveItems',{pw:A.pw,services:A.data.services,addons:A.data.addons});if(r.ok)toast(msg);else{toast(r.error||'儲存失敗');loadAdmin();}return r.ok;}
-async function refreshCfg(){const r=await api('config',{},true);if(r.ok)cfg=r;}
+async function refreshCfg(){const r=await api('config',{},true);if(r.ok){cfg=r;applyLook(cfg.look);}}
 async function loadAdmin(){const r=await api('adminData',{pw:A.pw});if(!r.ok){A.data=null;A.err=r.error;try{sessionStorage.removeItem('lash-admin-pw');}catch(e){}}else{A.data=r;A.err='';if(A.tab!=='menu')A.menu=null;try{sessionStorage.setItem('lash-admin-pw',A.pw);}catch(e){}}A.busy=false;renderAdmin();}
 async function adminAct(a,el){
  if(a==='login'){A.pw=(document.getElementById('pw')||{}).value||'';if(!A.pw){A.err='請輸入密碼';renderAdmin();return;}A.busy=true;renderAdmin();loadAdmin();return;}
- if(a==='atab'){A.tab=el.dataset.v;renderAdmin();return;}
+ if(a==='atab'){if(A.tab==='shop'&&cfg)applyLook(cfg.look);A.tab=el.dataset.v;renderAdmin();return;}
  if(a==='filter'){A.filter=el.dataset.v;renderAdmin();return;}
  if(a==='status'){const v=el.dataset.v;el.disabled=true;const r=await api('adminStatus',{pw:A.pw,id:el.dataset.id,status:v});if(r.ok){toast(v==='已確認'?'已確認，會通知客人':v==='已取消'?'已取消，會通知客人':'已標記完成');loadAdmin();}else{toast(r.error);el.disabled=false;}return;}
  if(a==='wk'){const i=+el.dataset.v,c=A.data.weekly.closed;A.data.weekly.closed=c.includes(i)?c.filter(x=>x!==i):c.concat(i).sort();renderAdmin();return;}
@@ -701,6 +716,7 @@ async function adminAct(a,el){
 /* ---------- 事件 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(a==='agree'||a==='consent')return;if(b.classList.contains('mask')&&e.target!==b)return;(ADMIN?adminAct:clientAct)(a,b);});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.a==='agree')B.agree=t.checked;if(t.dataset&&t.dataset.a==='consent')B.consent=t.checked;
+ if(t.dataset&&t.dataset.look&&A.data){readShop();applyLook(A.data.shop.look);}
  if(t.dataset&&t.dataset.nadd&&A.nb){const id=t.dataset.nadd;A.nb.addons=t.checked?A.nb.addons.concat(id):A.nb.addons.filter(x=>x!==id);A.nb.conflict=false;}
  if(t.dataset&&t.dataset.n&&A.nb&&t.tagName==='SELECT'){A.nb[t.dataset.n]=t.value;A.nb.conflict=false;}
  if(t.dataset&&t.dataset.mt!==undefined&&A.menu){A.menu.cells[+t.dataset.mt].type=t.value;renderAdmin();}
@@ -714,7 +730,7 @@ addEventListener('hashchange',()=>location.reload());
 (async()=>{
  await initLiff(!ADMIN);
  const r=await api('config',{},true);
- if(r.ok){cfg=r;if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+(ADMIN?'｜後台':'｜線上預約');}else S.err=r.error;
+ if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+(ADMIN?'｜後台':'｜線上預約');}else S.err=r.error;
  if(ADMIN){if(A.pw){A.busy=true;renderAdmin();loadAdmin();}else renderAdmin();}
  else{const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact')){S.tab=t;if(t==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
 })();
