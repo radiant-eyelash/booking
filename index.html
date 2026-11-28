@@ -222,7 +222,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-11-29b';
+const VER='2026-11-29c';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -249,7 +249,7 @@ async function toJpeg(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.heig
 async function shrinkFit(file){const u=URL.createObjectURL(file);try{const im=await loadImg(u);for(const [m,q] of [[900,.72],[800,.68],[720,.64],[640,.6],[560,.56],[480,.52]]){const d=await toJpeg(im,m,q);if(d.length<=48000)return d;}return await toJpeg(im,400,.5);}finally{URL.revokeObjectURL(u);}}
 async function thumbOf(src){return toJpeg(await loadImg(src),200,.72);}
 function toast(s){const t=document.createElement('div');t.className='toast';t.textContent=s;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
-const badge=s=>`<span class="badge ${({'待付訂金':'b-wait','已確認':'b-ok','已完成':'b-done','已取消':'b-cancel'})[s]||'b-done'}">${esc(s)}</span>`;
+const badge=s=>`<span class="badge ${({'待付訂金':'b-wait','待確認':'b-wait','已確認':'b-ok','已完成':'b-done','已取消':'b-cancel'})[s]||'b-done'}">${esc(s)}</span>`;
 const LASH=`<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 14c8 12 44 12 52 0"/><path d="M12 19l-5 9M19 22l-3 10M26 24l-1 10M33 24.5v10M40 24l1 10M47 22l3 10M53 19l5 9"/></svg>`;
 const I={
  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -455,7 +455,8 @@ function viewGo(i){const tr=document.getElementById('vtrack');if(tr)tr.scrollTo(
 /* 預約流程 */
 const staffList=()=>(cfg.staff||[]).filter(x=>!(x.skills||[]).length||x.skills.includes(B.svc.id));
 const staffNm=id=>((cfg.staff||[]).find(x=>x.id===id)||{}).name||'';
-const steps=()=>{const a=[];if(cfg.addons&&cfg.addons.length)a.push('add');if(cfg.chooseStaff&&staffList().length>1)a.push('staff');return a.concat(['date','time','info']);};
+const adsFor=()=>(cfg.addons||[]).filter(a=>!cfg.addonSameCat||!a.cat||a.cat===B.svc.cat);
+const steps=()=>{const a=[];if(adsFor().length)a.push('add');if(cfg.chooseStaff&&staffList().length>1)a.push('staff');return a.concat(['date','time','info']);};
 const curKind=()=>steps()[B.step-1];
 const totDur=()=>B.svc.dur+cfg.addons.filter(a=>B.add.includes(a.id)).reduce((s,a)=>s+(+a.dur||0),0);
 const totPrice=()=>B.svc.price+cfg.addons.filter(a=>B.add.includes(a.id)).reduce((s,a)=>s+(+a.price||0),0);
@@ -468,11 +469,11 @@ function renderModal(){
  const back=`<button class="b2" data-a="bk">上一步</button>`;
  if(k!=='done')body+=`<p class="stepno">步驟 ${B.step} / ${st.length}</p><p class="sum1">${esc(B.svc.name)}・${money(totPrice())}・${totDur()} 分鐘${B.date?'｜'+nice(B.date):''}${B.time&&k==='info'?' '+B.time:''}</p>`;
  if(k==='add'){
-  body+=`<p class="hint">可依需要加購，不選也可以直接按「下一步」。加購會影響可預約的時段，請先在這裡選好。</p>`+cfg.addons.map(a=>`<button class="add ${B.add.includes(a.id)?'on':''}" data-a="addon" data-id="${esc(a.id)}" aria-pressed="${B.add.includes(a.id)}"><span class="ic">${B.add.includes(a.id)?'✓':'＋'}</span><span><b>${esc(a.name)}</b>${a.desc?`<p>${esc(a.desc)}</p>`:''}<p>${money(a.price)}${a.member?'・會員價 '+money(a.member):''}・${+a.dur?'加 '+a.dur+' 分鐘':'不佔用時間'}</p></span></button>`).join('');
+  body+=`<p class="hint">可依需要加購，不選也可以直接按「下一步」。加購會影響可預約的時段，請先在這裡選好。</p>`+adsFor().map(a=>`<button class="add ${B.add.includes(a.id)?'on':''}" data-a="addon" data-id="${esc(a.id)}" aria-pressed="${B.add.includes(a.id)}"><span class="ic">${B.add.includes(a.id)?'✓':'＋'}</span><span><b>${esc(a.name)}</b>${a.desc?`<p>${esc(a.desc)}</p>`:''}<p>${money(a.price)}${a.member?'・會員價 '+money(a.member):''}・${+a.dur?'加 '+a.dur+' 分鐘':'不佔用時間'}</p></span></button>`).join('');
   foot=`<div class="row"><button class="b1" data-a="nx">下一步</button></div>`;
  }else if(k==='staff'){
-  body+=`<p class="hint">想指定哪一位幫你服務？選「不指定」會安排最快有空的人員。</p><button class="add ${!B.staff?'on':''}" data-a="staff" data-v=""><span class="ic">${!B.staff?'✓':''}</span><span><b>不指定</b><p>由最快有空的人員服務</p></span></button>`+staffList().map(x=>`<button class="add ${B.staff===x.id?'on':''}" data-a="staff" data-v="${esc(x.id)}">${x.photo?`<img src="${esc(x.photo)}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">`:`<span class="ic">${B.staff===x.id?'✓':''}</span>`}<span><b>${esc(x.name)}</b>${x.title?`<p>${esc(x.title)}</p>`:''}</span></button>`).join('');
-  foot=`<div class="row">${B.step>1?back:''}<button class="b1" data-a="nx">下一步</button></div>`;
+  body+=(cfg.mustStaff?`<p class="hint">請選一位幫你服務的人員。</p>`:`<p class="hint">想指定哪一位幫你服務？選「不指定」會安排最快有空的人員。</p><button class="add ${!B.staff?'on':''}" data-a="staff" data-v=""><span class="ic">${!B.staff?'✓':''}</span><span><b>不指定</b><p>由最快有空的人員服務</p></span></button>`)+staffList().map(x=>`<button class="add ${B.staff===x.id?'on':''}" data-a="staff" data-v="${esc(x.id)}">${x.photo?`<img src="${esc(x.photo)}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">`:`<span class="ic">${B.staff===x.id?'✓':''}</span>`}<span><b>${esc(x.name)}</b>${x.title?`<p>${esc(x.title)}</p>`:''}</span></button>`).join('');
+  foot=`<div class="row">${B.step>1?back:''}<button class="b1" data-a="nx" ${cfg.mustStaff&&!B.staff?'disabled':''}>下一步</button></div>`;
  }else if(k==='date'){
   if(!B.dates)body+=`<p class="empty"><span class="spin"></span></p>`;
   else if(!B.dates.length)body+=`<p class="empty">近期沒有可預約的日期。</p>`;
@@ -487,7 +488,10 @@ function renderModal(){
   const f=B.f,dp=cfg.deposit,ad=cfg.addons.filter(a=>B.add.includes(a.id));
   body+=`<label for="f-name">姓名 <em>*</em></label><input id="f-name" data-f="name" autocomplete="name" value="${esc(f.name)}" placeholder="例如：王小美">
   <label for="f-phone">手機 <em>*</em></label><input id="f-phone" data-f="phone" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(f.phone)}" placeholder="0912345678">
-  <label for="f-bday">生日（選填，生日當月有優惠）</label><input id="f-bday" data-f="birthday" type="date" value="${esc(f.birthday)}">
+  ${(cfg.collect||{}).email?`<label for="f-mail">Email ${cfg.collect.emailReq?'<em>*</em>':'（選填）'}</label><input id="f-mail" data-f="email" type="email" autocomplete="email" value="${esc(f.email||'')}">`:''}
+  ${!cfg.collect||cfg.collect.birthday?`<label for="f-bday">生日（選填，生日當月有優惠）</label><input id="f-bday" data-f="birthday" type="date" value="${esc(f.birthday)}">`:''}
+  ${(cfg.collect||{}).gender?`<label>性別</label><div class="seg">${['女','男','不公開'].map(g=>`<button class="chip ${f.gender===g?'on':''}" data-a="fg" data-v="${g}">${g}</button>`).join('')}</div>`:''}
+  ${((cfg.collect||{}).fields||[]).map((x,i)=>`<label for="f-x${i}">${esc(x.name)} ${x.req?'<em>*</em>':'（選填）'}</label><input id="f-x${i}" data-x="${esc(x.name)}" value="${esc((B.extra||{})[x.name]||'')}">`).join('')}
   <label>是否第一次來？</label><div class="seg"><button class="chip ${f.first==='是'?'on':''}" data-a="first" data-v="是">第一次</button><button class="chip ${f.first==='否'?'on':''}" data-a="first" data-v="否">來過了</button></div>
   <label for="f-note">備註（過敏、想要的款式等）</label><textarea id="f-note" data-f="note" maxlength="200">${esc(f.note)}</textarea>
   <div class="sum" style="margin-top:16px"><span>項目</span><b>${esc(B.svc.name)}</b>${ad.length?`<span>加購</span><span>${esc(ad.map(a=>a.name).join('、'))}</span>`:''}<span>時間</span><b>${nice(B.date)} ${B.time}</b>${B.staff?`<span>人員</span><span>${esc(staffNm(B.staff))}</span>`:''}<span>總價</span><span>${money(totPrice())}</span><span>訂金</span><b>${money(B.svc.deposit)}</b></div>
@@ -533,7 +537,7 @@ async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',
 async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.merrLoad=r.ok?'':(r.error||'讀取失敗');S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;S.mk=r.mk||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
 function openMEdit(){const m=S.member||{};S.mf={name:m.name||'',phone:'',gender:m.gender||'',birthday:m.birthday||''};S.medit=true;S.merr='';}
 function enter(){const k=curKind();if(k==='date'&&!B.dates)loadDates();else if(k==='time')loadSlots();else renderModal();}
-function validate(){const f=B.f;f.name=f.name.trim();f.phone=f.phone.replace(/[\s-]/g,'');if(!f.name)return'請填寫姓名';if(!/^09\d{8}$/.test(f.phone))return'手機號碼請填 09 開頭的10碼數字';if(f.last5&&!/^\d{5}$/.test(f.last5))return'匯款後五碼要是5位數字';if(cfg.consent&&!B.consent)return'請先閱讀並勾選同意書';if(!B.agree)return'請先勾選同意訂金規定';return'';}
+function validate(){const f=B.f;f.name=f.name.trim();f.phone=f.phone.replace(/[\s-]/g,'');if(!f.name)return'請填寫姓名';if(!/^09\d{8}$/.test(f.phone))return'手機號碼請填 09 開頭的10碼數字';if(f.last5&&!/^\d{5}$/.test(f.last5))return'匯款後五碼要是5位數字';const C=cfg.collect||{};if(C.emailReq&&!(f.email||'').trim())return'請填寫 Email';if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()))return'Email 格式不正確';for(const x of C.fields||[])if(x.req&&!((B.extra||{})[x.name]||'').trim())return'請填寫「'+x.name+'」';if(cfg.consent&&!B.consent)return'請先閱讀並勾選同意書';if(!B.agree)return'請先勾選同意訂金規定';return'';}
 async function clientAct(a,el){
  B.err='';
  if(a==='tab'){S.tab=el.dataset.v;if(S.tab==='mine'&&(DEMO||idToken))loadMine();else render();return;}
@@ -550,13 +554,14 @@ async function clientAct(a,el){
  if(a==='date'){B.date=el.dataset.v;B.time='';renderModal();return;}
  if(a==='time'){B.time=el.dataset.v;renderModal();return;}
  if(a==='first'){B.f.first=el.dataset.v;renderModal();return;}
+ if(a==='fg'){B.f.gender=el.dataset.v;renderModal();return;}
  if(a==='nx'){B.step++;enter();return;}
  if(a==='bk'){B.step=Math.max(1,B.step-1);enter();return;}
  if(a==='copy'){try{await navigator.clipboard.writeText(el.dataset.v);toast('已複製');}catch(e){toast('無法複製，請長按文字自行複製');}return;}
  if(a==='submit'){
   const e=validate();if(e){B.err=e;renderModal();return;}
   B.busy=true;renderModal();
-  const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent,staff:B.staff||''},B.f));
+  const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent,staff:B.staff||'',extra:B.extra||{}},B.f));
   B.busy=false;
   if(!r.ok){B.err=r.error||'送出失敗';if(/剛被預約走/.test(B.err)){B.step=steps().indexOf('time')+1;toast(B.err);loadSlots();return;}renderModal();return;}
   if(r.status==='待付訂金'&&r.payMethod==='信用卡'){B.busy=true;renderModal();const went=await goCard(r.id,B.wallet);if(went)return;B.busy=false;}
@@ -865,7 +870,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.da
   if(kind==='item'&&A.edit){const ed=A.edit,files=[...t.files].slice(0,5-(ed.imgs||[]).length);if([...t.files].length>files.length)toast('最多 5 張照片');ed.upl=true;renderEdit();for(const f of files){try{const u=await shrinkFit(f);(ed.imgs=ed.imgs||[]).push(u);ed.dirty=true;}catch(_){toast('有一張圖片無法讀取，已略過');}}ed.upl=false;if(A.edit===ed)renderEdit();return;}
   let url;try{url=await shrink(t.files[0],kind==='logo'?200:280);}catch(_){toast('這張圖片無法讀取，請換一張');return;}
   if(kind==='logo'){readShop();A.data.shop.logo=url;renderAdmin();toast('店標已換好，記得按「儲存店家設定」');}else if(A.edit){A.edit.item.img=url;renderEdit();}}});
-document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)B.f[f]=e.target.value;const mf=e.target.dataset&&e.target.dataset.mf;if(mf&&S.mf)S.mf[mf]=e.target.value;const ek=e.target.dataset&&e.target.dataset.e;if(ek&&A.edit)A.edit.item[ek]=e.target.value;const nk=e.target.dataset&&e.target.dataset.n;if(nk&&A.nb){A.nb[nk]=e.target.value;A.nb.conflict=false;}const mk=e.target.dataset&&e.target.dataset.m;if(mk&&A.menu){const[k,i]=mk.split(':');if(i!==undefined)A.menu.cells[+i][k]=e.target.value;else A.menu[k]=e.target.value;drawPreview();}if(e.target.id==='q'){A.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=document.getElementById('q');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}}});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)B.f[f]=e.target.value;const xk=e.target.dataset&&e.target.dataset.x;if(xk){B.extra=B.extra||{};B.extra[xk]=e.target.value;}const mf=e.target.dataset&&e.target.dataset.mf;if(mf&&S.mf)S.mf[mf]=e.target.value;const ek=e.target.dataset&&e.target.dataset.e;if(ek&&A.edit)A.edit.item[ek]=e.target.value;const nk=e.target.dataset&&e.target.dataset.n;if(nk&&A.nb){A.nb[nk]=e.target.value;A.nb.conflict=false;}const mk=e.target.dataset&&e.target.dataset.m;if(mk&&A.menu){const[k,i]=mk.split(':');if(i!==undefined)A.menu.cells[+i][k]=e.target.value;else A.menu[k]=e.target.value;drawPreview();}if(e.target.id==='q'){A.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=document.getElementById('q');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}}});
 document.addEventListener('keydown',e=>{if(P.id){if(e.key==='Escape'){P.id=null;renderView();return;}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){viewGo(Math.max(0,P.i+(e.key==='ArrowRight'?1:-1)));return;}}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='view'){openView(e.target.dataset.id);return;}if(e.key==='Escape'&&B.open&&!B.busy){B.open=false;renderModal();}if(e.key==='Escape'&&A.edit&&!A.busy){A.edit=null;renderEdit();}if(e.key==='Escape'&&A.nb&&!A.busy){A.nb=null;renderNb();}if(e.key==='Enter'&&e.target.id==='pw'){e.preventDefault();adminAct('login');}});
 addEventListener('hashchange',()=>location.reload());
 

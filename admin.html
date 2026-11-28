@@ -81,7 +81,10 @@ textarea{min-height:90px;resize:vertical}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px;min-height:36px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--mute);white-space:nowrap}
-.tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#e3f0e7;color:var(--ok)}.tag.s2{background:#ece7f5;color:#5d4a8a}.tag.s3{background:#f3e2df;color:var(--bad)}
+.tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-size:15px}.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--gold)}
+.sw{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);margin:0;color:var(--ink);font-size:15px}.sw input{width:20px;height:20px;accent-color:var(--gold2);flex:none;margin-top:3px}.sw b{display:block;font-weight:500}.sw small{color:var(--mute);font-size:13px}
+.sigpad{width:100%;height:160px;background:#fff;border:1px dashed var(--gold);border-radius:12px;touch-action:none}
 .tag.gold{background:#f4ead6;color:var(--gold2)}
 .sub{color:var(--mute);font-size:13px;margin:4px 0}
 .ok-t{color:var(--ok)}.warn-t{color:var(--warn)}.bad-t{color:var(--bad)}
@@ -159,10 +162,10 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-11-29b';                         // 這版後台需要的後端版本
+const NEED='2026-11-29c';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
-const WD='日一二三四五六',STATUS=['待付訂金','已確認','已完成','已取消'];
+const WD='日一二三四五六',STATUS=['待付訂金','待確認','已確認','已完成','已取消'];
 const FONTS=[['Noto Sans TC','思源黑體（預設，俐落好讀）'],['Noto Serif TC','思源宋體（典雅）'],['LXGW WenKai TC','霞鶩文楷（手寫楷書感）'],['Iansui','芫荽（溫柔手寫）'],['Huninn','粉圓（圓潤可愛）'],['Chiron Sung HK','昭源宋體（細緻宋體）'],['Chiron Hei HK','昭源黑體（現代黑體）']];
 const SIZES=['小','標準','大','特大'];
 
@@ -305,6 +308,7 @@ function liffUrl(){return (D&&D.other&&D.other.liff)||'';}
 function bkCard(b,showDate){
  const acts=[];
  if(b.status==='待付訂金')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">已收到訂金</button>`);
+ if(b.status==='待確認')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">確認預約</button>`);
  if(b.status==='已確認')acts.push(`<button class="btn sm" data-a="checkout" data-id="${esc(b.id)}">結帳</button><button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已完成">直接完成</button>`);
  if(b.status!=='已取消'&&b.status!=='已完成')acts.push(`<button class="btn sm bad" data-a="st" data-id="${esc(b.id)}" data-v="已取消">取消</button>`);
  if(b.status==='已取消'||b.status==='已完成')acts.push(`<button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已確認">改回已確認</button>`);
@@ -321,7 +325,7 @@ function bkCard(b,showDate){
 VIEW.dash=()=>{
  const t=D.today,ym=t.slice(0,7),bk=D.bookings,live=bk.filter(b=>b.status!=='已取消');
  const today=live.filter(b=>b.date===t).sort((a,b)=>a.start.localeCompare(b.start));
- const pend=bk.filter(b=>b.status==='待付訂金').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+ const pend=bk.filter(b=>b.status==='待付訂金'||b.status==='待確認').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
  const doneM=bk.filter(b=>b.status==='已完成'&&b.date.slice(0,7)===ym),rev=doneM.reduce((s,b)=>s+b.price,0);
  const futureM=live.filter(b=>b.date.slice(0,7)===ym&&b.date>=t&&b.status!=='已完成').reduce((s,b)=>s+b.price,0);
  const newC=live.filter(b=>b.first==='是'&&b.date.slice(0,7)===ym).length;
@@ -343,7 +347,7 @@ VIEW.dash=()=>{
   <div class="card"><h3>今天的預約 <small>${esc(nice(t))}</small></h3>${today.length?today.map(b=>bkCard(b)).join(''):'<p class="empty">今天沒有預約，好好休息 🌿</p>'}</div>
   <div>
    <div class="card"><h3>未來七天</h3><div class="vb">${days.map((x,i)=>`<div class="${i?'':'today'}"><span>${x.n||''}</span><i style="height:${x.open?Math.max(4,Math.round(x.n/mx*90)):3}%;${x.open?'':'background:#ddd3c3'}"></i><span>${i?WD[wday(x.ds)]:'今'}</span></div>`).join('')}</div></div>
-   <div class="card"><h3>待確認訂金</h3>${pend.length?pend.slice(0,6).map(b=>bkCard(b,true)).join(''):'<p class="sub">目前沒有等待付訂金的預約。</p>'}${pend.length>6?`<button class="btn ghost wide" data-a="go" data-v="bk" data-s="list">查看全部</button>`:''}</div>
+   <div class="card"><h3>待確認／待付訂金</h3>${pend.length?pend.slice(0,6).map(b=>bkCard(b,true)).join(''):'<p class="sub">目前沒有等待付訂金的預約。</p>'}${pend.length>6?`<button class="btn ghost wide" data-a="go" data-v="bk" data-s="list">查看全部</button>`:''}</div>
   </div>
  </div>`;
 };
@@ -470,7 +474,7 @@ VIEW.cust=()=>{
  l.sort(U.cf==='churn'?(a,b)=>a.lastDone.localeCompare(b.lastDone):(a,b)=>String(b.last).localeCompare(String(a.last)));
  return `<div class="card"><div class="chips">${Object.keys(F).map(k=>`<button class="chip ${U.cf===k?'on':''}" data-a="set" data-k="cf" data-v="${k}">${F[k][1]} ${cs.filter(F[k][0]).length}</button>`).join('')}</div>
  <input id="cq" data-k="cq" placeholder="搜尋姓名、手機、標籤" value="${esc(U.cq)}" aria-label="搜尋顧客"></div>
- ${l.slice(0,200).map(c=>`<div class="item" data-a="custOpen" data-v="${esc(c.phone)}" style="cursor:pointer"><div class="hd"><span class="t">${esc(c.name)}</span>${c.black?'<span class="tag s3">黑名單</span>':''}${(c.tags||'').split(/[,，、\s]+/).filter(Boolean).map(x=>`<span class="tag gold">${esc(x)}</span>`).join('')}<span class="sp"></span><span class="sub">完成 ${c.count} 次</span></div>
+ ${l.slice(0,200).map(c=>`<div class="item" data-a="custOpen" data-v="${esc(c.phone)}" style="cursor:pointer"><div class="hd"><span class="t">${esc(c.name)}</span>${c.black?'<span class="tag s4">黑名單</span>':''}${(c.tags||'').split(/[,，、\s]+/).filter(Boolean).map(x=>`<span class="tag gold">${esc(x)}</span>`).join('')}<span class="sp"></span><span class="sub">完成 ${c.count} 次</span></div>
  <p class="sub">${mkLine(c.phone)}${esc(c.phone)}${c.gender?'・'+esc(c.gender):''}${c.birthday?'・生日 '+esc(c.birthday):''}${c.line?'・LINE':''}${c.next?'・下次 '+esc(nice(c.next)):c.lastDone?'・上次 '+esc(nice(c.lastDone)):''}</p>${c.note?`<p class="sub">📝 ${esc(c.note.slice(0,60))}</p>`:''}</div>`).join('')}
  ${l.length?'':'<p class="empty">沒有符合的顧客</p>'}${l.length>200?'<p class="sub">只顯示前 200 位，請用搜尋縮小範圍。</p>':''}`;
 };
@@ -507,7 +511,7 @@ VIEW.items=()=>{
 };
 function itemEdit(k,i){
  const L=k==='svc'?D.services:D.addons,x=L[i];U.edit={k,i};const cats=[...new Set(D.services.map(s=>s.cat))];
- openModal(k==='svc'?'服務項目':'加購項目',`${k==='svc'?`<label for="it-cat">分類</label><input id="it-cat" list="catlist" value="${esc(x.cat)}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}
+ openModal(k==='svc'?'服務項目':'加購項目',`${k==='add'?`<label for="it-acat">只配合這個分類的服務（留空 = 全部）</label><input id="it-acat" list="catlist" value="${esc(x.cat||'')}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}${k==='svc'?`<label for="it-cat">分類</label><input id="it-cat" list="catlist" value="${esc(x.cat)}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}
  <label for="it-name">名稱 <em>*</em></label><input id="it-name" value="${esc(x.name)}">
  <label for="it-desc">說明</label><textarea id="it-desc">${esc(x.desc)}</textarea>
  <div class="grid g2"><div><label for="it-price">價格</label><input id="it-price" type="number" min="0" value="${x.price}"></div><div><label for="it-member">會員價（0 = 不顯示）</label><input id="it-member" type="number" min="0" value="${x.member}"></div></div>
@@ -519,7 +523,7 @@ function itemOk(){
  const {k,i}=U.edit,L=k==='svc'?D.services:D.addons,x=L[i],name=$('it-name').value.trim();
  if(!name){toast('請填名稱');return;}
  Object.assign(x,{name,desc:$('it-desc').value,price:+$('it-price').value||0,member:+$('it-member').value||0,dur:+$('it-dur').value||0,on:$('it-on').checked});
- if(k==='svc')Object.assign(x,{cat:$('it-cat').value.trim()||'其他',deposit:+$('it-dep').value||0,dur:x.dur||60});
+ if(k==='svc')Object.assign(x,{cat:$('it-cat').value.trim()||'其他',deposit:+$('it-dep').value||0,dur:x.dur||60});else x.cat=$('it-acat').value.trim();
  closeModal();U.dirty=true;render();toast('已修改，記得按「儲存全部」');
 }
 async function itemsSave(){const r=await call('adminSaveItems',{services:D.services,addons:D.addons});if(r.ok){U.dirty=false;toast('已儲存');reload(true);}else toast(r.error);}
@@ -636,14 +640,14 @@ const nameBy=p=>(D.customers.find(c=>c.phone===p)||{}).name||p;
 
 VIEW.ticket=()=>{const m=MK();U.tf=U.tf||'可用';const list=m.tickets.filter(t=>U.tf==='全部'||t.state===U.tf);
  return notReady()+`<div class="card"><h3>票券範本 <small>折價券、生日禮、計次券（例如補睫 5 次）</small></h3>
- ${m.tpls.map((t,i)=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.type==='計次券'?'s2':'gold'}">${esc(t.type)}</span><span class="sub">${t.type==='計次券'?t.count+' 次'+(t.price?'・售價 '+money(t.price):''):'折 '+money(t.amount)}・${t.days?t.days+' 天內有效':'不限期限'}</span><span class="sp"></span><button class="btn sm ghost" data-a="tplEdit" data-i="${i}">修改</button></div></div>`).join('')}
+ ${m.tpls.map((t,i)=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.type==='計次券'?'s3':'gold'}">${esc(t.type)}</span><span class="sub">${t.type==='計次券'?t.count+' 次'+(t.price?'・售價 '+money(t.price):''):'折 '+money(t.amount)}・${t.days?t.days+' 天內有效':'不限期限'}</span><span class="sp"></span><button class="btn sm ghost" data-a="tplEdit" data-i="${i}">修改</button></div></div>`).join('')}
  <button class="btn ghost" data-a="tplEdit" data-i="-1">＋ 新增範本</button></div>
  <div class="card"><h3>發放票券</h3>${custOptions()}<div class="grid g2"><div><label for="ti-t">票券</label><select id="ti-t">${m.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
  <div><label for="ti-to">發給</label><select id="ti-to" data-k="tto"><option value="one">單一顧客</option><option value="bday" ${U.tto==='bday'?'selected':''}>本月壽星</option><option value="line" ${U.tto==='line'?'selected':''}>已綁 LINE 的會員</option><option value="churn" ${U.tto==='churn'?'selected':''}>超過流失天數沒回來的客人</option><option value="all" ${U.tto==='all'?'selected':''}>全部顧客</option></select></div></div>
  ${!U.tto||U.tto==='one'?`<label for="ti-p">顧客手機</label><input id="ti-p" list="custlist" inputmode="numeric" value="${esc(U.tph||'')}">`:`<p class="sub">符合的顧客：${targets(U.tto).length} 位</p>`}
  <label for="ti-n">備註（選填）</label><input id="ti-n"><button class="btn wide" data-a="tkIssue">發放</button><p class="sub">發放後客人在 LINE 會員卡和會員中心看得到；結帳時可以直接選用。</p></div>
  <div class="card"><h3>已發出的票券</h3><div class="chips">${['可用','已用完','已過期','作廢','全部'].map(k=>`<button class="chip ${U.tf===k?'on':''}" data-a="set" data-k="tf" data-v="${k}">${k} ${k==='全部'?m.tickets.length:m.tickets.filter(t=>t.state===k).length}</button>`).join('')}</div>
- ${list.slice(0,150).map(t=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.state==='可用'?'s1':t.state==='作廢'?'s3':''}">${esc(t.state)}</span><span>${esc(t.owner||nameBy(t.phone))} <span class="sub">${esc(t.phone)}</span></span><span class="sp"></span><span class="sub">${t.type==='計次券'?`剩 ${t.left}/${t.total} 次`:'折 '+money(t.amount)}${t.expire?'・到 '+esc(t.expire):''}</span></div>
+ ${list.slice(0,150).map(t=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.state==='可用'?'s2':t.state==='作廢'?'s4':''}">${esc(t.state)}</span><span>${esc(t.owner||nameBy(t.phone))} <span class="sub">${esc(t.phone)}</span></span><span class="sp"></span><span class="sub">${t.type==='計次券'?`剩 ${t.left}/${t.total} 次`:'折 '+money(t.amount)}${t.expire?'・到 '+esc(t.expire):''}</span></div>
  <div class="row" style="margin-top:6px">${t.state==='可用'?`<button class="btn sm ghost" data-a="tkAct" data-op="use" data-v="${esc(t.id)}">核銷一次</button><button class="btn sm bad" data-a="tkAct" data-op="void" data-v="${esc(t.id)}">作廢</button>`:t.state==='作廢'?`<button class="btn sm ghost" data-a="tkAct" data-op="restore" data-v="${esc(t.id)}">恢復</button>`:''}${t.log?`<span class="sub" style="white-space:pre-line">${esc(t.log)}</span>`:''}</div></div>`).join('')||'<p class="sub">沒有票券</p>'}</div>`;};
 function targets(k){const t=D.today,N=D.other.churn||30,m=t.slice(5,7);return D.customers.filter(c=>k==='all'||(k==='bday'&&(c.birthday||'').slice(5,7)===m)||(k==='line'&&c.line)||(k==='churn'&&c.lastDone&&!c.next&&daysBetween(c.lastDone,t)>N)).map(c=>c.phone);}
 function tplEdit(i){const t=i>=0?MK().tpls[i]:{id:'',name:'',type:'折價券',amount:100,count:1,days:30,price:0};U.edit={i};
@@ -675,8 +679,14 @@ function openCheckout(id){
  ${(m.bal[p]||0)>0?`<label for="co-w">使用儲值金（餘額 ${money(m.bal[p])}）</label><input id="co-w" data-co type="number" min="0" max="${m.bal[p]}" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>`:''}
  <label for="co-m">現場付款方式</label><select id="co-m"><option>現金</option><option>刷卡</option><option>轉帳</option><option>LINE Pay</option><option>其他</option></select>
  <label for="co-n">備註</label><input id="co-n">
+ ${D.rules&&D.rules['結帳簽名']==='是'?`<label>顧客簽名（可不簽）</label><canvas id="sig" class="sigpad"></canvas><button class="btn sm ghost" data-a="sigClr">清除簽名</button>`:''}
  <div class="card" style="margin-top:14px;background:var(--soft)" id="co-sum"></div><div id="co-err" class="err"></div>`,
- `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="coGo">確認結帳</button></div>`);coCalc();}
+ `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="coGo">確認結帳</button></div>`);coCalc();sigInit();}
+function sigInit(){const c=$('sig');if(!c)return;const r=c.getBoundingClientRect();c.width=r.width||400;c.height=160;const x=c.getContext&&c.getContext('2d');if(!x)return;x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#3b2f1e';U.signed=false;let on=false;
+ const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];};
+ c.addEventListener('pointerdown',e=>{on=true;const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);e.preventDefault();});c.addEventListener('pointermove',e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();U.signed=true;e.preventDefault();});
+ ['pointerup','pointerleave'].forEach(t=>c.addEventListener(t,()=>{on=false;}));}
+function sigData(){const c=$('sig');if(!c||!U.signed)return'';const o=document.createElement('canvas');o.width=400;o.height=160;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,160);x.drawImage(c,0,0,400,160);return o.toDataURL('image/jpeg',.6);}
 function coVals(){const g=id=>$(id)?Math.max(0,Math.round(+$(id).value||0)):0,m=MK(),sel=$('co-tk'),opt=sel&&sel.selectedOptions[0];
  const price=g('co-price'),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):Math.min(price-disc,+opt.dataset.amt);}
  if($('co-tvw'))$('co-tvw').style.display=opt&&opt.dataset.type==='計次券'?'':'none';
@@ -687,7 +697,7 @@ function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().p
  <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付訂金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value});
+ const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value,sign:sigData()});
  if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
 
 /* ---- LINE 設定 ---- */
@@ -725,15 +735,63 @@ async function saveShop(mut,msg){const s=clone(D.shop),p=clone(D.deposit),o=clon
 async function sysToggle(k,v){const r=await call('adminSaveSystem',{sys:{[k]:v}});if(r.ok){D.sys[k]=v;toast('已更新');render();}else{toast(r.error);render();}}
 
 /* ---- 系統設定 ---- */
-VIEW.shop=()=>`<div class="card"><h3>預約規則</h3>
- <div class="grid g2"><div><label for="sy-win">開放預約天數（今天起算）</label><input id="sy-win" type="number" min="1" max="180" value="${D.sys.window}"></div><div><label for="sy-churn">幾天沒回來算流失客</label><input id="sy-churn" type="number" min="7" value="${D.other.churn||30}"></div></div>
- <label class="check"><input id="sy-staff" type="checkbox" ${D.sys.chooseStaff?'checked':''}> 預約時讓客人選服務人員（需要兩位以上人員）</label>
- <p class="sub">營業時間與公休日在「服務與人員 → 店休與營業日」設定。</p></div>
- <div class="card"><h3>網址</h3><label for="sy-book">預約網頁網址</label><input id="sy-book" value="${esc(D.other.bookUrl||'')}"><label for="sy-liff">LIFF 網址（https://liff.line.me/…）</label><input id="sy-liff" value="${esc(D.other.liff||'')}">
- <p class="sub">這兩個網址會用在 LINE 訊息按鈕、圖文選單和刷卡付款完成後返回的頁面。</p></div>
- <button class="btn wide" data-a="saveSysShop">儲存</button>`;
+const HM=[];for(let m=0;m<1440;m+=30)HM.push(toHM(m));
+const hmSel=(id,v,empty)=>`<select id="${id}">${empty?'<option value="">--:--</option>':''}${HM.map(t=>`<option ${t===v?'selected':''}>${t}</option>`).join('')}</select>`;
+const sw=(id,on,t,sub,dis)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></label>`;
+const yes=v=>v==='是';
+VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
+ const tabs=`<div class="tabs">${[['base','基本資訊'],['hours','營業時間'],['rules','預約規則'],['collect','顧客資料收集']].map(([k,t])=>`<button class="${U.stab===k?'on':''}" data-a="set" data-k="stab" data-v="${k}">${t}</button>`).join('')}</div>`;
+ if(U.stab==='base')return tabs+`<div class="card"><h3>基本資訊</h3><label for="sy-churn">幾天沒回來算流失客</label><input id="sy-churn" type="number" min="7" value="${D.other.churn||30}">
+ <label for="sy-book">預約網頁網址</label><input id="sy-book" value="${esc(D.other.bookUrl||'')}"><label for="sy-liff">LIFF 網址（https://liff.line.me/…）</label><input id="sy-liff" value="${esc(D.other.liff||'')}">
+ <p class="sub">店名、地址、電話、店標在「公開頁面 → 店面設計」修改。</p><button class="btn wide" data-a="saveBase">儲存變更</button></div>`;
+ if(!R)return tabs+`<div class="alert"><span class="sp">後端還是舊版，請先更新 Code.gs 並部署。</span></div>`;
+ const top=`<div class="alert info"><span class="sp">✔ 顧客目前約得到：${D.services.filter(x=>x.on).length} 個服務・最遠可約到 ${esc(lastDay(R))}</span></div>`;
+ if(U.stab==='hours'){const per=yes(R['每日不同營業時間']),W=R['每日營業時段']||{};
+  return tabs+top+`<div class="card"><h3>營業時間</h3><p class="sub">營業時間決定顧客能預約的時段；其他預約規則在另一個分頁。</p>
+  ${sw('rh-per',per,'每天營業時間不同／多段休息','可逐日設不同時段，也能一天設多段休息。')}
+  ${per?[1,2,3,4,5,6,0].map(k=>{const segs=W[k]||[];return `<div class="item"><div class="hd"><b>週${WD[k]}</b>${segs.length?'':'<span class="tag">公休</span>'}<span class="sp"></span><button class="btn sm ghost" data-a="segAdd" data-v="${k}">＋ 加一段</button></div>${segs.map((g,j)=>`<div class="row" style="margin-top:6px"><input type="time" step="1800" data-seg="${k}:${j}:0" value="${esc(g[0])}" style="flex:1"><span>到</span><input type="time" step="1800" data-seg="${k}:${j}:1" value="${esc(g[1])}" style="flex:1"><button class="btn sm bad" data-a="segDel" data-v="${k}:${j}">刪除</button></div>`).join('')}</div>`;}).join('')+'<p class="sub">一天加兩段以上，段與段之間的空檔就是休息時間；沒有任何時段的那天就是公休。</p>':
+  `<div class="grid g2"><div><label>營業開始時間 *</label>${hmSel('rh-s',R['可預約開始'])}</div><div><label>營業結束時間 *</label>${hmSel('rh-e',R['可預約結束'])}</div>
+  <div><label>休息開始時間</label>${hmSel('rh-bs',R['休息開始'],1)}<p class="sub">設定午休時間，該時段不可預約（選填）</p></div><div><label>休息結束時間</label>${hmSel('rh-be',R['休息結束'],1)}<p class="sub">休息結束後恢復可預約</p></div></div>
+  <p class="sub">需要兩段以上的休息時間？可以，打開上面的多段休息開關。</p>`}
+  <div class="grid g2"><div><label>預約時段間隔</label><select id="rh-step">${[30,60,90,120].map(x=>`<option value="${x}" ${+R['時段間隔']===x?'selected':''}>${x} 分鐘</option>`).join('')}</select><p class="sub">顧客可選擇的預約時間間隔</p></div>
+  <div><label>可提前預約時間</label><div class="row"><input id="rh-adv" type="number" min="1" value="${esc(R['可提前數值'])}" style="flex:1"><select id="rh-unit" style="width:90px"><option ${R['可提前單位']==='月'?'selected':''}>月</option><option ${R['可提前單位']!=='月'?'selected':''}>天</option></select></div><p class="sub">顧客最多可提前 ${esc(R['可提前數值'])} ${R['可提前單位']==='月'?'個月':'天'}預約</p></div>
+  <div><label>預約截止日期（選填）</label><div class="row"><input id="rh-endd" type="date" value="${esc(R['預約截止日期'])}" style="flex:1"><button class="btn sm ghost" data-a="clrEnd">清除</button></div><p class="sub">顧客最遠只能預約到 ${esc(lastDay(R))}（與提前天數限制取較早者）</p></div>
+  <div><label>最快可預約（前置時間）</label><div class="row"><input id="rh-lead" type="number" min="0" max="30" value="${esc(R['最快幾天後']||0)}" style="flex:1"><span>天後</span></div><p class="sub">設 N 天 → 顧客最快只能預約「N 天後」的日期；設 0 = 當天即可預約。最多 30 天。</p></div>
+  <div><label>當天最快要提前（小時）</label><select id="rh-hrs">${[[0,'不限制（系統固定提前 30 分鐘）'],[1,'1 小時'],[2,'2 小時'],[3,'3 小時'],[4,'4 小時'],[6,'6 小時'],[12,'12 小時'],[24,'24 小時'],[48,'48 小時']].map(([v,t])=>`<option value="${v}" ${+R['當天提前小時']===v?'selected':''}>${t}</option>`).join('')}</select><p class="sub">顧客只能約「現在算起」這個時間之後的時段；和「天後」同時設時以較晚的為準。你在後台建單、改期不受限制。</p></div></div>
+  ${per?'':`<label>營業日</label><div class="chips">${[1,2,3,4,5,6,0].map(k=>`<label class="chip" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-wd="${k}" ${(R['每週公休']||[]).includes(k)?'':'checked'}> 週${WD[k]}</label>`).join('')}</div><p class="sub">勾選＝那天有營業；沒勾的星期就是每週固定公休，顧客不能預約。</p>`}
+  <p class="sub">臨時店休（例如過年、員工旅遊）請到 <a href="#" data-a="go" data-v="svc" data-s="days">店休與營業日</a> 設定指定日期；只想讓某位員工休息，請到「班表與請假」。</p>
+  <button class="btn wide" data-a="saveHours">儲存變更</button></div>`;}
+ if(U.stab==='rules'){const all=yes(R['全部直接確認']),pay=D.services.filter(x=>x.on&&x.deposit>0).length;
+  return tabs+top+`<div class="card"><h3>顧客預約之後會發生什麼</h3><p class="sub">依你目前的設定整理。</p>
+  <div class="item">顧客在預約頁或 LINE 預約（不用付訂金的服務）：<b>${all?'直接成立（已確認）':'先停在「待確認」，等你確認'}</b></div>
+  <div class="item">顧客預約要付訂金的服務（你有 ${pay} 個）：要在 ${D.deposit.hours} 小時內付訂金；付完自動確認，沒付會自動取消、名額釋出</div>
+  <div class="item">你在後台建的預約：<b>${all||yes(R['後台直接確認'])?'直接成立（已確認）':'先停在「待確認」'}</b>（建單時也可以自己選狀態）</div></div>
+  <div class="card"><h3>預約要不要直接確認</h3>${sw('rr-all',all,'所有預約直接確認（含顧客自己在網頁／LINE 送出的）','開啟後，預約一建立就是「已確認」，不必你再按確認。')}${sw('rr-adm',yes(R['後台直接確認']),'只有你在後台建的預約直接確認','代客建單直接是「已確認」；顧客自己送出的仍是「待確認」等你過目。'+(all?'（上面已開啟，這顆暫時沒有作用）':''))}</div>
+  <div class="card"><h3>顧客要不要選服務人員</h3>${[['可選','可以選，也可以不指定','顧客可以挑一位，也可以選「不指定」，由系統依排班安排一位有空的。'],['必選','一定要選一位','顧客在 LINE、預約頁都必須選一位，沒選就無法送出。'],['系統','顧客不選，由系統安排','顧客只選服務、日期、時段；你在後台建單仍可指定。']].map(([v,t,sub])=>`<label class="sw"><input type="radio" name="rr-staff" value="${v}" ${R['選人員模式']===v?'checked':''}><span><b>${t}</b><small>${sub}</small></span></label>`).join('')}<p class="sub">需要兩位以上服務人員才會讓顧客選。</p></div>
+  <div class="card"><h3>全店同一時段最多同時接幾位</h3><p class="sub">所有服務加起來，同一個時段最多同時服務這麼多位顧客。適合床位或設備有限的店。留空＝不限制。只有「已確認」的預約會佔位置。</p><div class="row"><input id="rr-cap" type="number" min="1" value="${esc(R['同時段上限'])}" style="max-width:140px"><span>位</span></div></div>
+  <div class="card"><h3>加購項目</h3>${sw('rr-acat',yes(R['加購同分類']),'加購只顯示與所選服務同分類的項目','在「服務項目」修改加購時可以設定它配合哪個分類（只影響顧客在預約頁與 LINE 自己選）。')}</div>
+  <div class="card"><h3>只收固定場次</h3>${sw('rr-fix',yes(R['固定場次']),'每天只開放幾個固定場次','一般店家不用開。只有一天固定只收幾場才打開，打開後顧客只約得到下面這幾個時間。')}<label for="rr-fixt">固定場次時間（用逗號分開，例如 10:00, 14:00, 18:00）</label><input id="rr-fixt" value="${esc(String(R['固定場次時間']||'').split(',').filter(Boolean).join(', '))}"></div>
+  <div class="card"><h3>最後收客時間</h3><p class="sub">這一格只決定「最晚幾點還能開始」，顧客從幾點開始可以約由營業時間決定。</p>${hmSel('rr-last',R['最後收客時間'],1)}<p class="sub">顧客最晚從這個時間開始預約，服務可以做到打烊之後；留空＝照舊。</p></div>
+  <div class="card"><h3>結帳</h3>${sw('rr-sign',yes(R['結帳簽名']),'結帳時請顧客簽名','結帳時多一塊簽名板；顧客不簽也能完成。要讓顧客先看條款再簽，請到「收款方式」填寫同意書。')}</div>
+  <button class="btn wide" data-a="saveRules">儲存變更</button>`;}
+ const em=yes(R['收集Email']);
+ return tabs+top+`<div class="card"><h3>顧客資料收集</h3><p class="sub">顧客預約時要填哪些資料、怎麼填。</p>
+ ${sw('rc-web',yes(R['網頁表單收資料']),'改用網頁表單收顧客資料（隱私防護）','顧客在網頁上填資料，不會留在 LINE 聊天紀錄。')}
+ ${sw('rc-mail',em,'預約時收集顧客 Email','LINE 預約會多問一步 Email（顧客可跳過）。')}
+ ${sw('rc-mreq',yes(R['Email必填']),'Email 設為必填',em?'網頁預約每位都要填；LINE 只要求新顧客。':'需要先開啟上方「預約時收集顧客 Email」才能設為必填。',!em)}
+ ${sw('rc-bday',R['收集生日']!=='否','預約時收集顧客生日','生日用在生日祝福與生日優惠，沒在用可關閉。')}
+ ${sw('rc-gender',yes(R['收集性別']),'預約時收集顧客性別','開啟：LINE 預約／網頁預約會請顧客選性別。關閉：不再詢問性別。')}
+ <label for="rc-fields">預約自訂欄位</label><textarea id="rc-fields" placeholder="例：&#10;過敏史*&#10;想要的款式">${esc(R['自訂欄位'])}</textarea><p class="sub">一行一個欄位（最多 5 個、含 * 在內每行 20 字），行尾加 * 表必填。顧客網頁預約時多填這些欄位，答案寫進預約備註；留白＝不啟用。</p>
+ ${sw('rc-intro',yes(R['開場白開啟']),'個資收集前先發開場白','LINE 問資料之前，先說一段為什麼要填。')}
+ <label for="rc-introt">個資收集開場白（自訂）</label><textarea id="rc-introt" style="min-height:150px">${esc(R['個資開場白'])}</textarea><p class="sub">LINE 問姓名、手機之前顯示的說明，可用 {顧客名稱}、{店名}。</p>
+ ${sw('rc-greet',yes(R['招呼語開啟']),'個資收集完成後發招呼語','顧客填完資料後，訊息開頭先打招呼。')}
+ <label for="rc-greett">個資收集完成招呼語（自訂）</label><textarea id="rc-greett">${esc(R['完成招呼語'])}</textarea><p class="sub">填完資料那則訊息的開頭；改用網頁表單收資料時不會出現。</p>
+ <button class="btn wide" data-a="saveCollect">儲存變更</button></div>`;
+};
+function lastDay(R){const t=D.today;let e=R['可提前單位']==='月'?(()=>{const p=t.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1+(+R['可提前數值']||1),p[2])).toISOString().slice(0,10);})():addDays(t,+R['可提前數值']||30);if(R['預約截止日期']&&R['預約截止日期']<e)e=R['預約截止日期'];return e;}
+async function saveRules(o){const r=await call('adminSaveRules',{rules:o});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);}
 VIEW.pay=()=>{const p=D.deposit,o=D.other;
- return `<div class="card"><h3>付款方式</h3><label class="check"><input id="py-tr" type="checkbox" ${o.transfer?'checked':''}> 銀行轉帳</label><label class="check"><input id="py-card" type="checkbox" ${o.card?'checked':''}> 線上付款（藍新金流）${D.cardReady?' <span class="tag s1">金鑰已設定</span>':' <span class="tag s3">金鑰未設定</span>'}</label>
+ return `<div class="card"><h3>付款方式</h3><label class="check"><input id="py-tr" type="checkbox" ${o.transfer?'checked':''}> 銀行轉帳</label><label class="check"><input id="py-card" type="checkbox" ${o.card?'checked':''}> 線上付款（藍新金流）${D.cardReady?' <span class="tag s2">金鑰已設定</span>':' <span class="tag s4">金鑰未設定</span>'}</label>
  <label>線上付款可選的方式（要和藍新後台開通的一致）</label><div class="row">${[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']].map(([k,t])=>`<label class="check" style="margin:4px 14px 4px 0"><input type="checkbox" data-wallet="${k}" ${(o.wallets||['CREDIT','APPLEPAY','ANDROIDPAY','SAMSUNGPAY']).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
  <div class="card"><h3>匯款帳戶</h3><div class="grid g2"><div><label for="py-bank">銀行名稱</label><input id="py-bank" value="${esc(p.bank)}"></div><div><label for="py-code">銀行代碼</label><input id="py-code" inputmode="numeric" value="${esc(p.code)}"></div><div><label for="py-acc">帳號</label><input id="py-acc" inputmode="numeric" value="${esc(p.account)}"></div><div><label for="py-name">戶名</label><input id="py-name" value="${esc(p.name)}"></div></div></div>
  <div class="card"><h3>訂金規則</h3><label for="py-hours">幾小時內沒付訂金自動取消</label><input id="py-hours" type="number" min="1" value="${p.hours}"><label for="py-policy">訂金規定（客人預約時會看到）</label><textarea id="py-policy">${esc(p.policy)}</textarea>
@@ -746,7 +804,7 @@ VIEW.pay=()=>{const p=D.deposit,o=D.other;
 VIEW.noti=()=>`<div class="card"><h3>Email 通知（免費）</h3><p class="sub">有新預約、刷卡成功、客人填匯款後五碼、問題回報時會寄信到這裡。</p><label for="nt-mail">通知 Email</label><input id="nt-mail" type="email" value="${esc(D.other.email||'')}"><button class="btn wide" data-a="saveNoti">儲存</button></div>
  <div class="card"><h3>LINE 通知</h3><p>${D.owner?'✔ 已開啟':'未開啟'}</p><button class="btn ghost" data-a="go" data-v="line" data-s="lset">到 LINE 設定</button></div>
  <div class="card"><h3>給客人的自動通知</h3><p class="sub">預約前一天晚上 8 點自動傳提醒、超過訂金時限自動取消，都在 setup 時建立好了。LINE 免費方案每月 200 則推播。</p></div>`;
-VIEW.stores=()=>`<div class="card"><h3>我的商店 <small>這台裝置記得的商店</small></h3>${stores.map((s,i)=>`<div class="item"><div class="hd"><span class="t">${esc(s.name)}</span>${i===cur?'<span class="tag s1">目前</span>':''}<span class="sp"></span>${i===cur?'':`<button class="btn sm" data-a="store" data-v="${i}">切換</button>`}<button class="btn sm ghost" data-a="storeRen" data-v="${i}">改名</button>${stores.length>1?`<button class="btn sm bad" data-a="storeDel" data-v="${i}">移除</button>`:''}</div>
+VIEW.stores=()=>`<div class="card"><h3>我的商店 <small>這台裝置記得的商店</small></h3>${stores.map((s,i)=>`<div class="item"><div class="hd"><span class="t">${esc(s.name)}</span>${i===cur?'<span class="tag s2">目前</span>':''}<span class="sp"></span>${i===cur?'':`<button class="btn sm" data-a="store" data-v="${i}">切換</button>`}<button class="btn sm ghost" data-a="storeRen" data-v="${i}">改名</button>${stores.length>1?`<button class="btn sm bad" data-a="storeDel" data-v="${i}">移除</button>`:''}</div>
  <p class="sub" style="word-break:break-all">${esc(s.api)}</p><div class="row"><button class="btn sm ghost" data-a="copy" data-v="${esc(storeBookLink(s))}">複製這間店的預約網址</button></div></div>`).join('')}</div>
  <div class="card"><h3>新增商店</h3><label for="ns-name">商店名稱</label><input id="ns-name" placeholder="例如：曜顏室 二店"><label for="ns-api">這間店的後端網址（Apps Script 部署網址，結尾是 /exec）</label><input id="ns-api" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn wide" data-a="storeAdd">新增並切換</button></div>
  <div class="card"><h3>開一間新店的步驟</h3><ol style="padding-left:20px;line-height:1.9">
@@ -764,7 +822,7 @@ function storeBookLink(s){return BOOK_BASE+'?api='+encodeURIComponent(s.api);}
 VIEW.issue=()=>`<div class="card"><h3>回報問題或許願功能</h3><label for="is-type">類型</label><select id="is-type"><option>系統錯誤</option><option>操作問題</option><option>功能許願</option><option>其他</option></select>
  <label for="is-text">描述（在哪個畫面、做了什麼、看到什麼訊息）</label><textarea id="is-text" style="min-height:140px"></textarea>
  <button class="btn wide" data-a="issueSend">送出</button><p class="sub">送出後會存在這間店試算表的「問題回報」分頁，並寄一封信到通知 Email；也可以把內容直接貼給 Claude 請它修正。</p></div>
- <div class="card"><h3>回報紀錄</h3>${(D.issues||[]).length?D.issues.map(x=>`<div class="item"><div class="hd"><b>${esc(x.type)}</b><span class="sub">${esc(x.time)}</span><span class="tag ${x.state==='已處理'?'s1':'s0'}">${esc(x.state)}</span><span class="sp"></span>${x.state==='已處理'?'':`<button class="btn sm ghost" data-a="issueDone" data-t="${esc(x.time)}" data-x="${esc(x.text)}">標為已處理</button>`}</div><p class="sub" style="white-space:pre-line">${esc(x.text)}</p></div>`).join(''):'<p class="sub">還沒有回報紀錄</p>'}</div>`;
+ <div class="card"><h3>回報紀錄</h3>${(D.issues||[]).length?D.issues.map(x=>`<div class="item"><div class="hd"><b>${esc(x.type)}</b><span class="sub">${esc(x.time)}</span><span class="tag ${x.state==='已處理'?'s2':'s0'}">${esc(x.state)}</span><span class="sp"></span>${x.state==='已處理'?'':`<button class="btn sm ghost" data-a="issueDone" data-t="${esc(x.time)}" data-x="${esc(x.text)}">標為已處理</button>`}</div><p class="sub" style="white-space:pre-line">${esc(x.text)}</p></div>`).join(''):'<p class="sub">還沒有回報紀錄</p>'}</div>`;
 
 /* ---- 圖文選單（沿用原本的設計工具） ---- */
 const grid=(c,r)=>{const a=[];for(let j=0;j<r;j++)for(let i=0;i<c;i++)a.push([i/c,j/r,(i+1)/c,(j+1)/r]);return a;};
@@ -859,7 +917,17 @@ const ACT={
  storeDel:el=>{const i=+el.dataset.v;if(!confirm('從這台裝置的清單移除「'+stores[i].name+'」？（不會刪除那間店的任何資料）'))return;stores.splice(i,1);if(cur>=stores.length)cur=0;else if(i<cur)cur--;saveStores();if(i===cur){D=null;}render();},
  issueSend:async el=>{const text=$('is-text').value.trim();if(!text){toast('請描述問題');return;}el.disabled=true;const r=await call('adminIssue',{type:$('is-type').value,text:text+'\n\n（畫面：'+navTitle().join(' / ')+'）'});el.disabled=false;if(r.ok){toast('已送出，謝謝！');reload(true);}else toast(r.error);},
  issueDone:async el=>{const r=await call('adminIssueDone',{time:el.dataset.t,text:el.dataset.x});if(r.ok)reload(true);else toast(r.error);},
- checkout:el=>openCheckout(el.dataset.id),coGo:el=>coGo(el),coWallAll:()=>{const v=coVals();$('co-w').value=Math.min(v.net-v.dep,MK().bal[U.edit.b.phone]||0);coCalc();},
+ checkout:el=>openCheckout(el.dataset.id),
+ saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
+ clrEnd:()=>{$('rh-endd').value='';},
+ segAdd:el=>{const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{},k=el.dataset.v;(W[k]=W[k]||[]).push(W[k].length?['15:00','20:00']:[D.rules['可預約開始']||'11:00',D.rules['可預約結束']||'20:00']);render();},
+ segDel:el=>{const[k,j]=el.dataset.v.split(':');D.rules['每日營業時段'][k].splice(+j,1);render();},
+ saveHours:()=>{const per=$('rh-per').checked,o={'每日不同營業時間':per,'時段間隔':$('rh-step').value,'可提前數值':$('rh-adv').value,'可提前單位':$('rh-unit').value,'預約截止日期':$('rh-endd').value,'最快幾天後':$('rh-lead').value,'當天提前小時':$('rh-hrs').value};
+  if(per)o['每日營業時段']=D.rules['每日營業時段']||{};
+  else Object.assign(o,{'可預約開始':$('rh-s').value,'可預約結束':$('rh-e').value,'休息開始':$('rh-bs').value,'休息結束':$('rh-be').value,'每週公休':[0,1,2,3,4,5,6].filter(k=>!document.querySelector(`[data-wd="${k}"]`).checked)});
+  saveRules(o);},
+ saveRules:()=>saveRules({'全部直接確認':$('rr-all').checked,'後台直接確認':$('rr-adm').checked,'選人員模式':(document.querySelector('[name=rr-staff]:checked')||{}).value,'同時段上限':$('rr-cap').value,'加購同分類':$('rr-acat').checked,'固定場次':$('rr-fix').checked,'固定場次時間':$('rr-fixt').value,'最後收客時間':$('rr-last').value,'結帳簽名':$('rr-sign').checked}),
+ saveCollect:()=>saveRules({'網頁表單收資料':$('rc-web').checked,'收集Email':$('rc-mail').checked,'Email必填':$('rc-mreq').checked,'收集生日':$('rc-bday').checked,'收集性別':$('rc-gender').checked,'自訂欄位':$('rc-fields').value,'開場白開啟':$('rc-intro').checked,'個資開場白':$('rc-introt').value,'招呼語開啟':$('rc-greet').checked,'完成招呼語':$('rc-greett').value}),coGo:el=>coGo(el),sigClr:()=>{const c=$('sig');if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);U.signed=false;}},coWallAll:()=>{const v=coVals();$('co-w').value=Math.min(v.net-v.dep,MK().bal[U.edit.b.phone]||0);coCalc();},
  saveMk:()=>saveMk(),lvAdd:()=>{MK().levels.push({name:'新等級',spend:30000,count:0,disc:85});render();},lvDel:el=>{MK().levels.splice(+el.dataset.i,1);render();},
  planAdd:()=>{MK().plans.push({pay:3000,bonus:0});render();},planDel:el=>{MK().plans.splice(+el.dataset.i,1);render();},
  plan:el=>{$('wa-t').value='儲值';$('wa-a').value=el.dataset.pay;$('wa-b').value=el.dataset.bonus;},
@@ -885,6 +953,9 @@ document.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.a==='store'){switchStore(t.value);return;}
  if(t.dataset.a==='lgstore'){cur=+t.value;U.err='';saveStores();render();return;}
+ if(t.id==='rh-per'){D.rules['每日不同營業時間']=t.checked?'是':'否';const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{};if(t.checked&&!Object.keys(W).length)for(let k=0;k<7;k++)if(!(D.rules['每週公休']||[]).includes(k)){const R=D.rules;W[k]=R['休息開始']&&R['休息結束']?[[R['可預約開始'],R['休息開始']],[R['休息結束'],R['可預約結束']]]:[[R['可預約開始'],R['可預約結束']]];}render();return;}
+ if(t.id==='rc-mail'){$('rc-mreq').disabled=!t.checked;if(!t.checked)$('rc-mreq').checked=false;return;}
+ if(t.dataset.seg){const[k,j,x]=t.dataset.seg.split(':');D.rules['每日營業時段'][k][+j][+x]=t.value;return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.pc&&t.type==='checkbox'){MK().points[t.dataset.pc]=t.checked;return;}
  if(t.dataset.k&&t.tagName==='SELECT'){U[t.dataset.k]=t.value;render();return;}
