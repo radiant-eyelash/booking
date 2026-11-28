@@ -211,6 +211,7 @@ const CONFIG={
 };
 /* ============================== */
 const DEMO=!CONFIG.API_URL;
+const VER='2026-11-28d';
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -336,7 +337,7 @@ let liffReady=false;
 function reloginOnce(){
  let tried=false;try{tried=sessionStorage.getItem('lash-relogin')==='1';}catch(_){}
  const inLine=(()=>{try{return liff.isInClient();}catch(_){return false;}})();
- if(inLine||tried){toast('LINE 登入狀態異常，請關掉這個頁面，再從官方帳號選單重新打開');return;}
+ if(inLine||tried){if(!window.__lt){window.__lt=1;toast('LINE 登入狀態異常，請關掉這個頁面，再從官方帳號選單重新打開');}return;}
  try{sessionStorage.setItem('lash-relogin','1');}catch(_){}
  toast('正在重新登入 LINE…');setTimeout(()=>{try{if(liff.isLoggedIn())liff.logout();}catch(_){}liff.login({redirectUri:location.href});},800);
 }
@@ -384,8 +385,9 @@ function bookingsList(){
 }
 const maskPhone=p=>p&&p.length>=10?p.slice(0,4)+'***'+p.slice(-3):(p||'');
 function mineView(){
- if(!DEMO&&!idToken)return `<div class="card"><p style="margin:0">請從店家的LINE官方帳號選單打開這個頁面，才能查看會員資料和預約。</p></div>`;
+ if(!DEMO&&!idToken)return `<div class="card"><p style="margin:0">請從店家的LINE官方帳號選單打開這個頁面，才能查看會員資料和預約。</p></div><p class="demo">網頁版本 ${VER}</p>`;
  if(!S.mine)return `<p class="empty"><span class="spin"></span></p>`;
+ if(S.merrLoad)return `<div class="card"><b>無法讀取會員資料</b><p class="sub" style="margin-bottom:0">${esc(S.merrLoad)}</p></div><button class="b2 wide" data-a="mRetry">重新讀取</button><p class="demo">網頁版本 ${VER}</p>`;
  const m=S.member||{},st=S.mstats||{count:S.mine.length,done:0};
  let h='';
  if(S.medit){
@@ -404,7 +406,7 @@ function mineView(){
  }
  h+=`<div class="stat"><div><small>預約紀錄（含已取消）</small><b>${st.count} 筆</b></div><div><small>完成服務</small><b>${st.done} 次</b></div></div>`;
  h+=`<div class="cat" style="margin-top:6px">預約紀錄</div>`+bookingsList();
- return h;
+ return h+`<p class="demo">網頁版本 ${VER}</p>`;
 }
 /* 項目預覽 */
 const P={id:null,imgs:null,i:0,loading:false};
@@ -501,7 +503,7 @@ function bankBox(dp){
 }
 async function loadDates(){B.dates=null;renderModal();const r=await api('dates',{},true);B.dates=r.ok?r.dates:[];if(!r.ok)toast(r.error);renderModal();}
 async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',{date:B.date,dur:totDur()},true);B.slots=r.ok?r.slots:[];if(!r.ok)toast(r.error);renderModal();}
-async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
+async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.merrLoad=r.ok?'':(r.error||'讀取失敗');S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
 function openMEdit(){const m=S.member||{};S.mf={name:m.name||'',phone:'',gender:m.gender||'',birthday:m.birthday||''};S.medit=true;S.merr='';}
 function enter(){const k=curKind();if(k==='date'&&!B.dates)loadDates();else if(k==='time')loadSlots();else renderModal();}
 function validate(){const f=B.f;f.name=f.name.trim();f.phone=f.phone.replace(/[\s-]/g,'');if(!f.name)return'請填寫姓名';if(!/^09\d{8}$/.test(f.phone))return'手機號碼請填 09 開頭的10碼數字';if(f.last5&&!/^\d{5}$/.test(f.last5))return'匯款後五碼要是5位數字';if(cfg.consent&&!B.consent)return'請先閱讀並勾選同意書';if(!B.agree)return'請先勾選同意訂金規定';return'';}
@@ -533,6 +535,7 @@ async function clientAct(a,el){
  }
  if(a==='pm'){B.pm=el.dataset.v;renderModal();return;}
  if(a==='cardMine'){el.disabled=true;const ok=await goCard(el.dataset.id);if(!ok)el.disabled=false;return;}
+ if(a==='mRetry'){loadMine();return;}
  if(a==='mEdit'){openMEdit();render();return;}
  if(a==='mCancel'){S.medit=false;render();return;}
  if(a==='mg'){S.mf.gender=el.dataset.v;render();return;}
