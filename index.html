@@ -53,6 +53,11 @@ button{font:inherit;color:inherit}
 @media(max-width:420px){.svc{grid-template-columns:56px 1fr;gap:12px}.thumb{width:56px;height:56px}.svc .go{grid-column:1/-1;width:100%}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .empty{color:var(--mute);text-align:center;padding:28px 8px}
+.marq{overflow:hidden;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
+.marq div{display:inline-block;padding:6px 0;animation:mq 40s linear infinite}
+.marq span{margin-right:40px}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.marq div{animation:none}}
 .demo{font-size:12px;color:var(--mute);text-align:center;margin-top:20px}
 .demo a{color:inherit}
 /* 彈出視窗 */
@@ -210,8 +215,14 @@ const CONFIG={
  LIFF_ID:'2012816481-rIj6o1DD' // LINE 內嵌網頁編號
 };
 /* ============================== */
+// 多店共用：網址加上 ?api=（那間店的後端網址）就會變成那間店的預約頁；&liff= 可指定 LIFF 編號
+const QS=new URLSearchParams(location.search);
+let OVR=false;
+(function(){let o={};try{o=JSON.parse(sessionStorage.getItem('lash-shop')||'{}');}catch(e){}
+ if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
+ if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-11-28d';
+const VER='2026-11-28e';
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,13 +364,15 @@ async function initLiff(force){
 let cfg=null;
 const S={tab:'svc',mine:null};
 const B={open:false,step:1,svc:null,add:[],dates:null,date:'',slots:null,time:'',f:{name:'',phone:'',birthday:'',first:'是',note:'',last5:''},pm:'',consent:false,agree:false,busy:false,err:'',result:null};
+const marq=()=>cfg.recent&&cfg.recent.length?`<div class="marq" aria-label="剛剛有人預約"><div>${cfg.recent.concat(cfg.recent).map(x=>`<span>🌸 ${esc(x.name)} 剛剛預約了 ${esc(x.service)}</span>`).join('')}</div></div>`:'';
 const hero=()=>`<div class="hero"><div class="logo">${pic(cfg.logo)}</div><h1>${esc(cfg.shop)}</h1><div class="pills">${cfg.hours?`<span class="pill">${I.clock}${esc(cfg.hours)}</span>`:''}${cfg.phone?`<a class="pill" href="tel:${esc(cfg.phone.replace(/\D/g,''))}">${I.phone}${esc(cfg.phone)}</a>`:''}${cfg.address?`<span class="pill">${I.pin}${esc(cfg.address)}</span>`:''}</div>${ADMIN?'':`<button class="cta" data-a="jump">${I.cal}選擇服務預約</button>`}</div>`;
 function linksRow(){const L=cfg.links||{};const it=[['instagram',I.ig,'Instagram'],['line',I.chat,'LINE'],['map',I.pin,'Google 地圖'],['email',I.mail,'Email']].filter(x=>L[x[0]]);
  return it.length?`<div class="links">${it.map(([k,ic,t])=>`<a class="lk" href="${esc(k==='email'?'mailto:'+L[k]:L[k])}" target="_blank" rel="noopener">${ic}${t}</a>`).join('')}</div>`:'';}
 function render(){
  if(ADMIN)return renderAdmin();
  if(!cfg){app.innerHTML=`<div class="wrap"><div class="err">${esc(S.err||'載入失敗')}</div></div>`;return;}
- let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}服務 <span class="n">${cfg.services.length}</span></button><button data-a="tab" data-v="contact" class="${S.tab==='contact'?'on':''}">${I.phone.replace('<svg','<svg width="16" height="16"')}聯絡</button><button data-a="tab" data-v="mine" class="${S.tab==='mine'?'on':''}">${I.user}會員中心</button></nav><div class="wrap">`;
+ if(cfg.testMode&&!QS.has('preview')){app.innerHTML=hero().replace(/<button[^]*?<\/button>/,'')+`<div class="wrap"><div class="card" style="text-align:center;padding:36px 18px"><h2 style="margin:0 0 8px">即將開放</h2><p class="sub">線上預約即將開放，敬請期待 🌿</p></div>${linksRow()}</div>`;return;}
+ let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}服務 <span class="n">${cfg.services.length}</span></button><button data-a="tab" data-v="contact" class="${S.tab==='contact'?'on':''}">${I.phone.replace('<svg','<svg width="16" height="16"')}聯絡</button><button data-a="tab" data-v="mine" class="${S.tab==='mine'?'on':''}">${I.user}會員中心</button></nav>${marq()}<div class="wrap">`;
  h+=S.tab==='svc'?svcView():S.tab==='contact'?contactView():mineView();
  if(DEMO)h+=`<p class="demo">示範模式：資料只存在這個畫面，不會真的送出。<a href="#admin">看老闆後台示範</a></p>`;
  app.innerHTML=h+'</div>';
@@ -432,7 +445,9 @@ async function openView(id){
 }
 function viewGo(i){const tr=document.getElementById('vtrack');if(tr)tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});}
 /* 預約流程 */
-const steps=()=>cfg.addons&&cfg.addons.length?['add','date','time','info']:['date','time','info'];
+const staffList=()=>(cfg.staff||[]).filter(x=>!(x.skills||[]).length||x.skills.includes(B.svc.id));
+const staffNm=id=>((cfg.staff||[]).find(x=>x.id===id)||{}).name||'';
+const steps=()=>{const a=[];if(cfg.addons&&cfg.addons.length)a.push('add');if(cfg.chooseStaff&&staffList().length>1)a.push('staff');return a.concat(['date','time','info']);};
 const curKind=()=>steps()[B.step-1];
 const totDur=()=>B.svc.dur+cfg.addons.filter(a=>B.add.includes(a.id)).reduce((s,a)=>s+(+a.dur||0),0);
 const totPrice=()=>B.svc.price+cfg.addons.filter(a=>B.add.includes(a.id)).reduce((s,a)=>s+(+a.price||0),0);
@@ -440,13 +455,16 @@ function renderModal(){
  if(!B.open){modal.innerHTML='';document.body.style.overflow='';return;}
  document.body.style.overflow='hidden';
  const st=steps(),k=B.result?'done':curKind();
- const title={add:'選擇加購（可略過）',date:'選擇日期',time:'選擇時間',info:'填寫資料與訂金',done:'預約已送出'}[k];
+ const title={add:'選擇加購（可略過）',staff:'選擇服務人員',date:'選擇日期',time:'選擇時間',info:'填寫資料與訂金',done:'預約已送出'}[k];
  let body='',foot='';
  const back=`<button class="b2" data-a="bk">上一步</button>`;
  if(k!=='done')body+=`<p class="stepno">步驟 ${B.step} / ${st.length}</p><p class="sum1">${esc(B.svc.name)}・${money(totPrice())}・${totDur()} 分鐘${B.date?'｜'+nice(B.date):''}${B.time&&k==='info'?' '+B.time:''}</p>`;
  if(k==='add'){
   body+=`<p class="hint">可依需要加購，不選也可以直接按「下一步」。加購會影響可預約的時段，請先在這裡選好。</p>`+cfg.addons.map(a=>`<button class="add ${B.add.includes(a.id)?'on':''}" data-a="addon" data-id="${esc(a.id)}" aria-pressed="${B.add.includes(a.id)}"><span class="ic">${B.add.includes(a.id)?'✓':'＋'}</span><span><b>${esc(a.name)}</b>${a.desc?`<p>${esc(a.desc)}</p>`:''}<p>${money(a.price)}${a.member?'・會員價 '+money(a.member):''}・${+a.dur?'加 '+a.dur+' 分鐘':'不佔用時間'}</p></span></button>`).join('');
   foot=`<div class="row"><button class="b1" data-a="nx">下一步</button></div>`;
+ }else if(k==='staff'){
+  body+=`<p class="hint">想指定哪一位幫你服務？選「不指定」會安排最快有空的人員。</p><button class="add ${!B.staff?'on':''}" data-a="staff" data-v=""><span class="ic">${!B.staff?'✓':''}</span><span><b>不指定</b><p>由最快有空的人員服務</p></span></button>`+staffList().map(x=>`<button class="add ${B.staff===x.id?'on':''}" data-a="staff" data-v="${esc(x.id)}">${x.photo?`<img src="${esc(x.photo)}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">`:`<span class="ic">${B.staff===x.id?'✓':''}</span>`}<span><b>${esc(x.name)}</b>${x.title?`<p>${esc(x.title)}</p>`:''}</span></button>`).join('');
+  foot=`<div class="row">${B.step>1?back:''}<button class="b1" data-a="nx">下一步</button></div>`;
  }else if(k==='date'){
   if(!B.dates)body+=`<p class="empty"><span class="spin"></span></p>`;
   else if(!B.dates.length)body+=`<p class="empty">近期沒有可預約的日期。</p>`;
@@ -464,7 +482,7 @@ function renderModal(){
   <label for="f-bday">生日（選填，生日當月有優惠）</label><input id="f-bday" data-f="birthday" type="date" value="${esc(f.birthday)}">
   <label>是否第一次來？</label><div class="seg"><button class="chip ${f.first==='是'?'on':''}" data-a="first" data-v="是">第一次</button><button class="chip ${f.first==='否'?'on':''}" data-a="first" data-v="否">來過了</button></div>
   <label for="f-note">備註（過敏、想要的款式等）</label><textarea id="f-note" data-f="note" maxlength="200">${esc(f.note)}</textarea>
-  <div class="sum" style="margin-top:16px"><span>項目</span><b>${esc(B.svc.name)}</b>${ad.length?`<span>加購</span><span>${esc(ad.map(a=>a.name).join('、'))}</span>`:''}<span>時間</span><b>${nice(B.date)} ${B.time}</b><span>總價</span><span>${money(totPrice())}</span><span>訂金</span><b>${money(B.svc.deposit)}</b></div>
+  <div class="sum" style="margin-top:16px"><span>項目</span><b>${esc(B.svc.name)}</b>${ad.length?`<span>加購</span><span>${esc(ad.map(a=>a.name).join('、'))}</span>`:''}<span>時間</span><b>${nice(B.date)} ${B.time}</b>${B.staff?`<span>人員</span><span>${esc(staffNm(B.staff))}</span>`:''}<span>總價</span><span>${money(totPrice())}</span><span>訂金</span><b>${money(B.svc.deposit)}</b></div>
   ${B.svc.deposit>0?payBlock():''}
   ${cfg.consent?`<label>同意書 <em>*</em></label><div class="consent">${esc(cfg.consent)}</div><label class="check"><input type="checkbox" data-a="consent" ${B.consent?'checked':''}><span>我已閱讀並同意以上內容</span></label>`:''}
   <label class="check"><input type="checkbox" data-a="agree" ${B.agree?'checked':''}><span>我已閱讀訂金規定：${esc(dp.policy)}</span></label>
@@ -502,7 +520,7 @@ function bankBox(dp){
  <div class="r"><span>戶名</span><span>${esc(dp.name)}</span><span></span></div></div>`;
 }
 async function loadDates(){B.dates=null;renderModal();const r=await api('dates',{},true);B.dates=r.ok?r.dates:[];if(!r.ok)toast(r.error);renderModal();}
-async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',{date:B.date,dur:totDur()},true);B.slots=r.ok?r.slots:[];if(!r.ok)toast(r.error);renderModal();}
+async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',{date:B.date,dur:totDur(),staff:B.staff||'',svc:B.svc.id},true);B.slots=r.ok?r.slots:[];if(!r.ok)toast(r.error);renderModal();}
 async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.merrLoad=r.ok?'':(r.error||'讀取失敗');S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
 function openMEdit(){const m=S.member||{};S.mf={name:m.name||'',phone:'',gender:m.gender||'',birthday:m.birthday||''};S.medit=true;S.merr='';}
 function enter(){const k=curKind();if(k==='date'&&!B.dates)loadDates();else if(k==='time')loadSlots();else renderModal();}
@@ -515,9 +533,10 @@ async function clientAct(a,el){
  if(a==='vClose'){P.id=null;renderView();return;}
  if(a==='vThumb'){viewGo(+el.dataset.i);return;}
  if(a==='vBook'){const id=P.id;P.id=null;renderView();return clientAct('pick',{dataset:{id}});}
- if(a==='pick'){Object.assign(B,{open:true,step:1,svc:cfg.services.find(s=>s.id===el.dataset.id),add:[],date:'',time:'',slots:null,agree:false,consent:false,result:null,busy:false});enter();return;}
+ if(a==='pick'){Object.assign(B,{open:true,step:1,svc:cfg.services.find(s=>s.id===el.dataset.id),add:[],staff:'',date:'',time:'',slots:null,agree:false,consent:false,result:null,busy:false});enter();return;}
  if(a==='close'||(a==='maskclose'&&el===document.querySelector('.mask'))){if(B.busy)return;B.open=false;renderModal();return;}
  if(a==='addon'){const id=el.dataset.id;B.add=B.add.includes(id)?B.add.filter(x=>x!==id):B.add.concat(id);B.time='';renderModal();return;}
+ if(a==='staff'){B.staff=el.dataset.v||'';B.time='';renderModal();return;}
  if(a==='date'){B.date=el.dataset.v;B.time='';renderModal();return;}
  if(a==='time'){B.time=el.dataset.v;renderModal();return;}
  if(a==='first'){B.f.first=el.dataset.v;renderModal();return;}
@@ -527,7 +546,7 @@ async function clientAct(a,el){
  if(a==='submit'){
   const e=validate();if(e){B.err=e;renderModal();return;}
   B.busy=true;renderModal();
-  const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent},B.f));
+  const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent,staff:B.staff||''},B.f));
   B.busy=false;
   if(!r.ok){B.err=r.error||'送出失敗';if(/剛被預約走/.test(B.err)){B.step=steps().indexOf('time')+1;toast(B.err);loadSlots();return;}renderModal();return;}
   if(r.status==='待付訂金'&&r.payMethod==='信用卡'){B.busy=true;renderModal();const went=await goCard(r.id);if(went)return;B.busy=false;}
@@ -558,6 +577,7 @@ function renderAdmin(){
  }
  const d=A.data,tb=[['list','預約'],['report','報表'],['days','營業日'],['items','項目'],['menu','選單'],['shop','店家'],['cust','客人'],['noti','通知']];
  h=(cfg?hero():'')+`<nav class="bar">${tb.map(([k,t])=>`<button data-a="atab" data-v="${k}" class="${A.tab===k?'on':''}">${t}</button>`).join('')}</nav><div class="wrap">`;
+ h+=`<div class="card" style="background:#fbf3e3"><b>✨ 新版後台上線了</b><p class="sub" style="margin:4px 0 8px">儀表板、行事曆、多位人員排班、顧客備註、多店管理都在新版。</p><a class="b1" style="display:inline-flex;text-decoration:none" href="admin.html">開啟新版後台</a></div>`;
  h+=A.tab==='list'?adminList(d):A.tab==='report'?adminReport():A.tab==='menu'?adminMenu(d):A.tab==='days'?adminDays(d):A.tab==='items'?adminItems(d):A.tab==='shop'?adminShop(d):A.tab==='cust'?adminCust(d):adminNoti(d);
  if(DEMO)h+=`<p class="demo">示範模式：重新整理就會還原。<a href="#">回到客人預約頁</a></p>`;
  app.innerHTML=h+'</div>';
@@ -841,8 +861,10 @@ addEventListener('hashchange',()=>location.reload());
 
 /* ---------- 啟動 ---------- */
 (async()=>{
+ let r=null;
+ if(OVR&&!CONFIG.LIFF_ID){r=await api('config',{},true);const m=r.ok&&String(r.liff||'').match(/liff\.line\.me\/([\w]+-[\w]+)/);if(m)CONFIG.LIFF_ID=m[1];}
  await initLiff(!ADMIN);
- const r=await api('config',{},true);
+ if(!r)r=await api('config',{},true);
  if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+(ADMIN?'｜後台':'｜線上預約');}else S.err=r.error;
  if(ADMIN){if(A.pw){A.busy=true;renderAdmin();loadAdmin();}else renderAdmin();}
  else{const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');setTimeout(()=>goCard(pay),400);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}if(!DEMO&&idToken)api('member',{idToken}).then(r=>{if(r.ok&&r.member){const m=r.member;if(!B.f.name)B.f.name=m.name||'';if(!B.f.phone)B.f.phone=m.phone||'';if(!B.f.birthday)B.f.birthday=m.birthday||'';}});render();}
