@@ -600,12 +600,14 @@ function renderNb(){
  modal.innerHTML=`<div class="mask" data-a="nbClose"><div class="sheet" role="dialog" aria-modal="true" aria-label="手動新增預約"><div class="sh"><h2>手動新增預約</h2><button class="x" data-a="nbClose" aria-label="關閉">×</button></div><div class="sb">${b}</div><div class="sf">${foot}</div></div></div>`;
 }
 /* 圖文選單 */
-const LAY={six:{c:3,r:2,h:1686,t:'6 格'},four:{c:2,r:2,h:1686,t:'4 格'},three:{c:3,r:1,h:843,t:'3 格（矮版）'},two:{c:2,r:1,h:843,t:'2 格（矮版）'}};
+const grid=(c,r)=>{const a=[];for(let j=0;j<r;j++)for(let i=0;i<c;i++)a.push([i/c,j/r,(i+1)/c,(j+1)/r]);return a;};
+const LAY={brand6:{h:1686,t:'上方店名＋左右長格（曜顏室版）',top:1/3,a:[[0,1/3,.25,1],[.25,1/3,.5,.642],[.5,1/3,.75,.642],[.25,.642,.5,1],[.5,.642,.75,1],[.75,1/3,1,1]]},six:{h:1686,t:'6 格',a:grid(3,2)},four:{h:1686,t:'4 格',a:grid(2,2)},three:{h:843,t:'3 格（矮版）',a:grid(3,1)},two:{h:843,t:'2 格（矮版）',a:grid(2,1)}};
 const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmine','在聊天室看我的預約'],['book','開啟預約網頁'],['mine','開啟我的預約網頁'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
-function defMenu(d){const L=d.shop.links||{};return{layout:'six',bar:'預約選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的預約',type:'chatmine',value:''},{label:'價目表',type:'book',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'地圖導航',type:'link',value:L.map||''},{label:'聯絡我們',type:'contact',value:''}]};}
+function defMenu(d){const L=d.shop.links||{};return{layout:'brand6',bar:'點我展開選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的會員',type:'chatmine',value:''},{label:'店家資訊',type:'contact',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'最新活動',type:'link',value:L.instagram||''},{label:'款式介紹／價目表',type:'book',value:''}]};}
 function adminMenu(d){
  if(!A.menu)A.menu=Object.assign(defMenu(d),clone(d.menu||{}));
- const m=A.menu,L=LAY[m.layout],n=L.c*L.r;
+ if(!LAY[A.menu.layout])A.menu.layout='brand6';
+ const m=A.menu,L=LAY[m.layout],n=L.a.length;
  while(m.cells.length<6)m.cells.push({label:'',type:'link',value:''});
  let h=`<div class="card"><b>目前狀態</b><p class="${d.menuOn?'ok-t':'sub'}" style="margin:4px 0 0">${d.menuOn?'✔ 已發布到 LINE，客人打開聊天室就會看到。':'還沒有從這裡發布選單。'}</p>${d.lineReady?'':'<p class="warn-t">尚未設定 LINE_TOKEN，要先設定才能發布。</p>'}</div>
  <div class="card"><b>版型</b><div class="seg" style="flex-wrap:wrap;margin-top:8px">${Object.keys(LAY).map(k=>`<button class="chip ${m.layout===k?'on':''}" data-a="mlay" data-v="${k}">${LAY[k].t}</button>`).join('')}</div>
@@ -613,7 +615,7 @@ function adminMenu(d){
  <div class="colors"><label>底色 <input type="color" data-m="bg" value="${esc(m.bg)}"></label><label>文字 <input type="color" data-m="fg" value="${esc(m.fg)}"></label><label>線條 <input type="color" data-m="accent" value="${esc(m.accent)}"></label></div>
  <canvas id="mprev" class="mcv" width="1250" height="${L.h/2}"></canvas>
  <label class="up">上傳自己設計的圖片<input type="file" accept="image/*" data-img="menu"></label>${A.menuImg?'<button class="copy" data-a="mimgOff">改回自動產生</button>':''}
- <p class="sub" style="margin:6px 0 0">${A.menuImg?'使用你上傳的圖片（會自動裁成選單尺寸），按鈕位置照上面格子切分。':'圖片會依下面的文字和顏色自動產生。'}</p></div>
+ <p class="sub" style="margin:6px 0 0">${A.menuImg?'使用你上傳的圖片。紅色虛線框和數字是按鈕的位置，對應下面「第 1～'+n+' 格」，發布時虛線不會出現。':'圖片會依下面的文字和顏色自動產生。也可以上傳你自己設計的圖。'}</p></div>
  <div class="card"><b>每一格的按鈕</b>${m.cells.slice(0,n).map((c,i)=>`<div class="cellrow"><div><label for="mc-l${i}">第 ${i+1} 格文字</label><input id="mc-l${i}" data-m="label:${i}" maxlength="20" value="${esc(c.label)}"></div><div><label for="mc-t${i}">按下去會</label><select id="mc-t${i}" data-mt="${i}">${MTYPE.map(([k,t])=>`<option value="${k}" ${c.type===k?'selected':''}>${t}</option>`).join('')}</select></div>${c.type==='link'||c.type==='text'?`<div class="full"><label for="mc-v${i}">${c.type==='link'?'連結網址（https:// 開頭）':'要傳送的文字'}</label><input id="mc-v${i}" data-m="value:${i}" value="${esc(c.value)}"></div>`:''}</div>`).join('')}</div>
  <button class="b1 wide" data-a="mpub" ${A.busy||!d.lineReady?'disabled':''}>${A.busy?'<span class="spin"></span> 發布中':'發布到 LINE'}</button>
  ${d.menuOn?'<button class="b2 wide" data-a="moff">從 LINE 移除這個選單</button>':''}
@@ -621,29 +623,32 @@ function adminMenu(d){
  setTimeout(drawPreview,0);
  return h;
 }
-function drawMenu(cv,m,img){
- const L=LAY[m.layout],W=cv.width,H=cv.height,x=cv.getContext&&cv.getContext('2d'),cw=W/L.c,ch=H/L.r;if(!x)return;
+function drawMenu(cv,m,img,guide){
+ const L=LAY[m.layout]||LAY.brand6,W=cv.width,H=cv.height,x=cv.getContext&&cv.getContext('2d');if(!x)return;
+ const R=a=>[a[0]*W,a[1]*H,(a[2]-a[0])*W,(a[3]-a[1])*H];
+ const cells=m.cells.slice(0,L.a.length);
  if(img){const s=Math.max(W/img.width,H/img.height);x.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);}
  else{
-  x.fillStyle=m.bg;x.fillRect(0,0,W,H);
-  x.strokeStyle=m.accent;x.lineWidth=Math.max(2,W/500);
-  for(let i=1;i<L.c;i++){x.beginPath();x.moveTo(i*cw,H*0.08);x.lineTo(i*cw,H*0.92);x.stroke();}
-  for(let j=1;j<L.r;j++){x.beginPath();x.moveTo(W*0.03,j*ch);x.lineTo(W*0.97,j*ch);x.stroke();}
-  x.fillStyle=m.fg;x.textAlign='center';x.textBaseline='middle';
-  m.cells.slice(0,L.c*L.r).forEach((c,i)=>{
-   const cx=(i%L.c+.5)*cw,cy=(Math.floor(i/L.c)+.5)*ch,t=c.label||'';
-   let fs=Math.min(ch*0.24,cw*0.8/Math.max(2,t.length));x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;x.fillText(t,cx,cy);
-   x.fillStyle=m.accent;x.fillRect(cx-fs*0.6,cy+fs*0.75,fs*1.2,Math.max(3,fs*0.07));x.fillStyle=m.fg;
+  x.fillStyle=m.bg;x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';
+  if(L.top){x.fillStyle=m.fg;const fs=H*L.top*0.28;x.font=`700 ${fs}px "Noto Serif TC","Noto Sans TC",serif`;x.fillText((cfg&&cfg.shop)||'',W/2,H*L.top*0.5);}
+  cells.forEach((c,i)=>{
+   const [rx,ry,rw,rh]=R(L.a[i]),p=Math.min(rw,rh)*0.06,t=c.label||'';
+   x.fillStyle='rgba(255,255,255,.72)';x.beginPath();if(x.roundRect)x.roundRect(rx+p,ry+p,rw-2*p,rh-2*p,p*1.5);else x.rect(rx+p,ry+p,rw-2*p,rh-2*p);x.fill();
+   x.fillStyle=m.fg;const vertical=rh>rw*1.4&&t.length>1;
+   if(vertical){const chars=[...t].filter(ch=>ch!=='／'&&ch!=='/');const fs=Math.min(rw*0.32,(rh*0.8)/chars.length);x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;chars.forEach((ch,k)=>x.fillText(ch,rx+rw/2,ry+rh/2+(k-(chars.length-1)/2)*fs*1.15));}
+   else{const fs=Math.min(rh*0.22,rw*0.78/Math.max(2,t.length));x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;x.fillText(t,rx+rw/2,ry+rh/2);x.fillStyle=m.accent;x.fillRect(rx+rw/2-fs*0.6,ry+rh/2+fs*0.75,fs*1.2,Math.max(3,fs*0.07));}
   });
  }
+ if(guide&&img){x.save();x.setLineDash([W/80,W/120]);x.lineWidth=Math.max(3,W/300);x.strokeStyle='#e8453c';x.fillStyle='#e8453c';x.textAlign='left';x.textBaseline='top';
+  cells.forEach((c,i)=>{const [rx,ry,rw,rh]=R(L.a[i]);x.strokeRect(rx+4,ry+4,rw-8,rh-8);const fs=W/45;x.font=`700 ${fs}px sans-serif`;x.fillRect(rx+8,ry+8,fs*1.6,fs*1.4);x.fillStyle='#fff';x.fillText(String(i+1),rx+8+fs*0.4,ry+8+fs*0.15);x.fillStyle='#e8453c';});x.restore();}
 }
-function drawPreview(){const cv=document.getElementById('mprev');if(cv&&A.menu)drawMenu(cv,A.menu,A.menuImg);}
+function drawPreview(){const cv=document.getElementById('mprev');if(cv&&A.menu)drawMenu(cv,A.menu,A.menuImg,true);}
 async function publishMenu(){
- const m=A.menu,L=LAY[m.layout],n=L.c*L.r,cells=m.cells.slice(0,n);
+ const m=A.menu,L=LAY[m.layout],n=L.a.length,cells=m.cells.slice(0,n);
  for(const c of cells){if(!c.label.trim()){toast('每一格都要填文字');return;}if(c.type==='link'&&!/^https:\/\//.test(c.value.trim())){toast(`「${c.label}」的連結要用 https:// 開頭`);return;}}
  try{await document.fonts.load('700 100px "Noto Sans TC"');}catch(_){}
  const cv=document.createElement('canvas');cv.width=2500;cv.height=L.h;drawMenu(cv,m,A.menuImg);
- let img=cv.toDataURL('image/jpeg',.88);if(img.length>1300000)img=cv.toDataURL('image/jpeg',.7);
+ let img='';for(const q of [.88,.8,.7,.6,.5]){img=cv.toDataURL('image/jpeg',q);if(img.length<=1300000)break;}
  A.busy=true;renderAdmin();
  const r=await api('adminRichMenu',{pw:A.pw,menu:Object.assign({},m,{cells}),image:img});
  A.busy=false;if(r.ok){toast('已發布到 LINE');await loadAdmin();}else{toast(r.error||'發布失敗');renderAdmin();}
