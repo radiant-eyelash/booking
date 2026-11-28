@@ -275,16 +275,22 @@ async function api(action,data,get){
  try{let r;
   if(get)r=await fetch(CONFIG.API_URL+'?'+new URLSearchParams(Object.assign({action},data)));
   else r=await fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},data))});
-  return await r.json();
+  const j=await r.json();
+  if(!j.ok&&/LINE 登入已過期/.test(j.error||'')&&window.liff&&liffReady&&!ADMIN){toast('正在重新登入 LINE…');setTimeout(relogin,800);}
+  return j;
  }catch(e){return{ok:false,error:'連線失敗，請檢查網路後再試一次'};}
 }
 
 /* ---------- LINE ---------- */
 let idToken='';
+let liffReady=false;
+function tokenFresh(){try{const t=liff.getDecodedIDToken();return !!(t&&t.exp*1000>Date.now()+5*60000);}catch(e){return false;}}
+function relogin(){try{if(liff.isLoggedIn())liff.logout();}catch(e){}liff.login({redirectUri:location.href});}
 async function initLiff(force){
  if(DEMO||!CONFIG.LIFF_ID||!window.liff)return;
- try{await liff.init({liffId:CONFIG.LIFF_ID});
+ try{if(!liffReady){await liff.init({liffId:CONFIG.LIFF_ID});liffReady=true;}
   if(!liff.isLoggedIn()){if(force)liff.login({redirectUri:location.href});return;}
+  if(!tokenFresh()){idToken='';if(force)relogin();return;}
   idToken=liff.getIDToken()||'';
  }catch(e){}
 }
@@ -415,6 +421,7 @@ async function clientAct(a,el){
  if(a==='copy'){try{await navigator.clipboard.writeText(el.dataset.v);toast('已複製');}catch(e){toast('無法複製，請長按文字自行複製');}return;}
  if(a==='submit'){
   const e=validate();if(e){B.err=e;renderModal();return;}
+  if(!DEMO&&window.liff&&liffReady&&liff.isLoggedIn()){if(tokenFresh())idToken=liff.getIDToken()||idToken;else{B.err='LINE 登入已過期，正在重新登入，回來後請再送出一次';renderModal();setTimeout(relogin,1200);return;}}
   B.busy=true;renderModal();
   const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent},B.f));
   B.busy=false;
