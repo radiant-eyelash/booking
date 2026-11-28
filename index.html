@@ -278,7 +278,7 @@ const DEMO_ADD=[
  {id:'A3',name:'本店卸睫 續接',desc:'會員免費',price:200,member:0,dur:0,on:true},
  {id:'A4',name:'他店卸睫 續接',desc:'',price:500,member:300,dur:0,on:true}];
 const DEMO_OTHER={consent:'',transfer:true,card:false,email:'owner@example.com',churn:30,bookUrl:'https://sr850769-bit.github.io/booking/',liff:'https://liff.line.me/2012816481-rIj6o1DD'};
-let DEMO_MENU=null,DEMO_MENU_ON=false;const DEMO_PH={};
+let DEMO_MENU=null,DEMO_MENU_ON=false;const DEMO_PH={};const DEMO_MEM={name:'王小美',phone:'0955666777',birthday:'1997-10-15',gender:'女',level:'一般會員',joined:'2026-07-01 12:00',registered:true};
 const DEMO_DEP={bank:'示範銀行',code:'000',account:'0000-1234-5678',name:'（請在後台填寫戶名）',policy:'預約請支付訂金，超過12小時未付訂金系統自動取消。',hours:12};
 const D={closed:[1],start:'11:00',end:'23:30',ex:{},owner:false,bk:[],cu:[]};
 (function seed(){const t=tpe().date;const mk=(off,start,sid,name,phone,status,last5,mine)=>{const s=DEMO_SVC.find(x=>x.id===sid);D.bk.push({id:'B'+(1000+D.bk.length),date:addDays(t,off),start,end:toHM(toMin(start)+s.dur),service:s.name,addons:'',price:s.price,deposit:s.deposit,name,phone,first:'否',note:'',last5,status,mine:!!mine});};
@@ -298,6 +298,8 @@ function demoHandle(a,d){
   case 'adminRichMenuOff':DEMO_MENU_ON=false;return{ok:true};
   case 'adminUnsetOwner':D.owner=false;return{ok:true};
   case 'adminSaveKeys':return{ok:true};
+  case 'member':{const bk=D.bk.filter(b=>b.mine).sort((x,y)=>(y.date+y.start).localeCompare(x.date+x.start));return{ok:true,member:Object.assign({},DEMO_MEM),stats:{count:bk.length,done:bk.filter(b=>b.status==='已完成').length},bookings:bk};}
+  case 'memberSave':Object.assign(DEMO_MEM,{name:d.name,gender:d.gender,birthday:d.birthday,registered:true});if(!DEMO_MEM.phone&&d.phone)DEMO_MEM.phone=d.phone;return{ok:true};
   case 'photos':return{ok:true,imgs:DEMO_PH[d.id]||[]};
   case 'adminSavePhotos':{DEMO_PH[d.id]=d.imgs;const s=DEMO_SVC.find(x=>x.id===d.id);if(s)s.img=d.thumb;return{ok:true};}
   case 'dates':{const out=[];for(let i=0;i<=30;i++){const ds=addDays(t.date,i);if(dOpen(ds))out.push(ds);}return{ok:true,dates:out};}
@@ -349,7 +351,7 @@ function linksRow(){const L=cfg.links||{};const it=[['instagram',I.ig,'Instagram
 function render(){
  if(ADMIN)return renderAdmin();
  if(!cfg){app.innerHTML=`<div class="wrap"><div class="err">${esc(S.err||'載入失敗')}</div></div>`;return;}
- let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}服務 <span class="n">${cfg.services.length}</span></button><button data-a="tab" data-v="contact" class="${S.tab==='contact'?'on':''}">${I.phone.replace('<svg','<svg width="16" height="16"')}聯絡</button><button data-a="tab" data-v="mine" class="${S.tab==='mine'?'on':''}">${I.user}我的預約</button></nav><div class="wrap">`;
+ let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}服務 <span class="n">${cfg.services.length}</span></button><button data-a="tab" data-v="contact" class="${S.tab==='contact'?'on':''}">${I.phone.replace('<svg','<svg width="16" height="16"')}聯絡</button><button data-a="tab" data-v="mine" class="${S.tab==='mine'?'on':''}">${I.user}會員中心</button></nav><div class="wrap">`;
  h+=S.tab==='svc'?svcView():S.tab==='contact'?contactView():mineView();
  if(DEMO)h+=`<p class="demo">示範模式：資料只存在這個畫面，不會真的送出。<a href="#admin">看老闆後台示範</a></p>`;
  app.innerHTML=h+'</div>';
@@ -366,14 +368,36 @@ function svcView(){
 function contactView(){
  return `<div class="card"><p style="margin:0 0 8px"><b>${esc(cfg.shop)}</b></p>${cfg.hours?`<p class="sub">營業時間　${esc(cfg.hours)}</p>`:''}${cfg.phone?`<p class="sub">電話　${esc(cfg.phone)}</p>`:''}${cfg.address?`<p class="sub">地址　${esc(cfg.address)}</p>`:''}</div>${linksRow()}<p class="sub" style="text-align:center">改期或取消預約，請直接在LINE聊天室傳訊息給我們。</p>`;
 }
-function mineView(){
- if(!DEMO&&!idToken)return `<div class="card"><p style="margin:0">請從店家的LINE官方帳號選單打開這個頁面，才能查看你的預約。</p></div>`;
- if(!S.mine)return `<p class="empty"><span class="spin"></span></p>`;
+function bookingsList(){
  if(!S.mine.length)return `<p class="empty">還沒有預約紀錄。</p>`;
  return S.mine.map(b=>`<div class="item"><div class="top"><span class="t">${nice(b.date)} ${esc(b.start)}</span>${badge(b.status)}</div><p>${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}・${money(b.price)}（訂金 ${money(b.deposit)}）</p><p class="sub">編號 ${esc(b.id)}${b.last5?'・匯款後五碼 '+esc(b.last5):''}</p>
  ${b.status==='待付訂金'&&cfg.pay&&cfg.pay.card?`<button class="b1 wide" style="margin-top:8px" data-a="cardMine" data-id="${esc(b.id)}">線上刷卡付訂金 ${money(b.deposit)}</button>`:''}
  ${b.status==='待付訂金'&&!b.last5&&(!cfg.pay||cfg.pay.transfer)?`${bankBox(cfg.deposit)}<div class="inline"><input inputmode="numeric" maxlength="5" placeholder="匯款後五碼" id="l5-${esc(b.id)}" aria-label="匯款後五碼"><button class="go" data-a="pay" data-id="${esc(b.id)}">送出</button></div>`:''}
  ${b.status==='待付訂金'&&b.last5?`<p class="sub">已填寫後五碼，等待店家確認收款。</p>`:''}</div>`).join('')+`<p class="sub" style="text-align:center">改期或取消，請直接在LINE聊天室傳訊息給我們。</p>`;
+}
+const maskPhone=p=>p&&p.length>=10?p.slice(0,4)+'***'+p.slice(-3):(p||'');
+function mineView(){
+ if(!DEMO&&!idToken)return `<div class="card"><p style="margin:0">請從店家的LINE官方帳號選單打開這個頁面，才能查看會員資料和預約。</p></div>`;
+ if(!S.mine)return `<p class="empty"><span class="spin"></span></p>`;
+ const m=S.member||{},st=S.mstats||{count:S.mine.length,done:0};
+ let h='';
+ if(S.medit){
+  const e=S.mf;
+  h+=`<div class="card"><b>修改我的資料</b><p class="sub" style="margin:4px 0 0">資料只給店家預約聯絡使用。</p>
+  <label for="m-name">姓名 <em>*</em></label><input id="m-name" data-mf="name" value="${esc(e.name)}" autocomplete="name">
+  <label for="m-phone">手機號碼</label>${m.phone?`<input id="m-phone" value="${esc(maskPhone(m.phone))}" disabled><p class="sub" style="margin:4px 0 0">手機是店家認得你的識別碼，無法在這裡修改；要更換請直接聯繫店家。</p>`:`<input id="m-phone" data-mf="phone" type="tel" inputmode="numeric" value="${esc(e.phone)}" placeholder="0912345678">`}
+  <label>性別</label><div class="seg">${['男','女','不公開'].map(g=>`<button class="chip ${e.gender===g?'on':''}" data-a="mg" data-v="${g}">${g}</button>`).join('')}</div>
+  <label for="m-bday">生日（享有生日當月優惠）</label><input id="m-bday" data-mf="birthday" type="date" value="${esc(e.birthday)}">
+  ${S.merr?`<div class="err">${esc(S.merr)}</div>`:''}
+  <div class="row" style="display:flex;gap:10px;margin-top:14px"><button class="b2" data-a="mCancel">取消</button><button class="b1" data-a="mSave" ${S.mbusy?'disabled':''}>${S.mbusy?'<span class="spin"></span>':'儲存修改'}</button></div></div>`;
+ }else{
+  h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>基本資料</b><span class="badge b-ok">⭐ ${esc(m.level||'一般會員')}</span></div>
+  ${m.registered?`<div class="sum" style="margin-top:10px"><span>姓名</span><b>${esc(m.name)}</b><span>手機</span><span>${esc(maskPhone(m.phone))}</span><span>生日</span><span>${m.birthday?esc(m.birthday):'—'}</span><span>性別</span><span>${esc(m.gender||'—')}</span><span>加入時間</span><span>${m.joined?esc(m.joined.slice(0,10)):'—'}</span></div>`:'<p class="sub">還沒有會員資料。預約一次或填寫資料後就會建立。</p>'}
+  <button class="b1 wide" data-a="mEdit">${m.registered?'修改我的資料':'填寫會員資料'}</button></div>`;
+ }
+ h+=`<div class="stat"><div><small>預約紀錄（含已取消）</small><b>${st.count} 筆</b></div><div><small>完成服務</small><b>${st.done} 次</b></div></div>`;
+ h+=`<div class="cat" style="margin-top:6px">預約紀錄</div>`+bookingsList();
+ return h;
 }
 /* 項目預覽 */
 const P={id:null,imgs:null,i:0,loading:false};
@@ -470,7 +494,8 @@ function bankBox(dp){
 }
 async function loadDates(){B.dates=null;renderModal();const r=await api('dates',{},true);B.dates=r.ok?r.dates:[];if(!r.ok)toast(r.error);renderModal();}
 async function loadSlots(){B.slots=null;renderModal();const r=await api('slots',{date:B.date,dur:totDur()},true);B.slots=r.ok?r.slots:[];if(!r.ok)toast(r.error);renderModal();}
-async function loadMine(){S.mine=null;render();const r=await api('mine',{idToken});S.mine=r.ok?r.bookings:[];if(!r.ok)toast(r.error);render();}
+async function loadMine(){S.mine=null;render();let r=await api('member',{idToken});if(!r.ok&&/未知的動作/.test(r.error||''))r=await api('mine',{idToken});S.mine=r.ok?r.bookings:[];S.member=r.member||null;S.mstats=r.stats||null;if(S.member){const m=S.member;if(!B.f.name&&m.name)B.f.name=m.name;if(!B.f.phone&&m.phone)B.f.phone=m.phone;if(!B.f.birthday&&m.birthday)B.f.birthday=m.birthday;}if(!r.ok)toast(r.error);if(S.wantEdit&&S.member){S.wantEdit=false;openMEdit();}render();}
+function openMEdit(){const m=S.member||{};S.mf={name:m.name||'',phone:'',gender:m.gender||'',birthday:m.birthday||''};S.medit=true;S.merr='';}
 function enter(){const k=curKind();if(k==='date'&&!B.dates)loadDates();else if(k==='time')loadSlots();else renderModal();}
 function validate(){const f=B.f;f.name=f.name.trim();f.phone=f.phone.replace(/[\s-]/g,'');if(!f.name)return'請填寫姓名';if(!/^09\d{8}$/.test(f.phone))return'手機號碼請填 09 開頭的10碼數字';if(f.last5&&!/^\d{5}$/.test(f.last5))return'匯款後五碼要是5位數字';if(cfg.consent&&!B.consent)return'請先閱讀並勾選同意書';if(!B.agree)return'請先勾選同意訂金規定';return'';}
 async function clientAct(a,el){
@@ -502,6 +527,12 @@ async function clientAct(a,el){
  }
  if(a==='pm'){B.pm=el.dataset.v;renderModal();return;}
  if(a==='cardMine'){el.disabled=true;const ok=await goCard(el.dataset.id);if(!ok)el.disabled=false;return;}
+ if(a==='mEdit'){openMEdit();render();return;}
+ if(a==='mCancel'){S.medit=false;render();return;}
+ if(a==='mg'){S.mf.gender=el.dataset.v;render();return;}
+ if(a==='mSave'){const e=S.mf;S.merr='';if(!e.name.trim()){S.merr='請填寫姓名';render();return;}if(e.phone&&!/^09\d{8}$/.test(e.phone.replace(/[\s-]/g,''))){S.merr='手機號碼請填 09 開頭的10碼數字';render();return;}
+  S.mbusy=true;render();const r=await api('memberSave',Object.assign({idToken},e));S.mbusy=false;
+  if(r.ok){toast('資料已更新');S.medit=false;loadMine();}else{S.merr=r.error||'儲存失敗';render();}return;}
  if(a==='toMine'){B.open=false;renderModal();S.tab='mine';loadMine();return;}
  if(a==='pay'){const id=el.dataset.id;const v=(document.getElementById('l5-'+id)||{}).value||'';if(!/^\d{5}$/.test(v)){toast('請輸入5位數字');return;}el.disabled=true;const r=await api('pay',{idToken,id,last5:v});if(r.ok){toast('已送出，等待店家確認');loadMine();}else{toast(r.error);el.disabled=false;}return;}
 }
@@ -565,7 +596,7 @@ function adminCust(d){
  return `<div class="seg" style="margin-bottom:10px"><button class="chip ${A.cf==='all'?'on':''}" data-a="cf" data-v="all">全部 ${d.customers.length}</button><button class="chip ${A.cf==='churn'?'on':''}" data-a="cf" data-v="churn">超過 ${N} 天沒回來 ${nLost}</button></div>
  ${A.cf==='churn'?`<p class="sub" style="margin:0 0 8px">最後一次完成服務超過 ${N} 天、而且目前沒有預約的客人。天數可在「店家」分頁調整。可以私訊關心或提供回訪優惠。</p>`:''}
  <input id="q" placeholder="搜尋姓名或手機" value="${esc(A.q)}" aria-label="搜尋客人">
- <div style="margin-top:10px">${list.map(c=>`<div class="item"><div class="top"><span class="t">${esc(c.name)}</span><span class="sub">完成 ${c.count} 次</span></div><p class="sub">手機 ${esc(c.phone)}${c.birthday?'・生日 '+esc(c.birthday):''}${c.line?'':'・未綁LINE'}</p><p class="sub">${c.next?'下次預約 '+nice(c.next):c.lastDone?`最近完成 ${nice(c.lastDone)}（${daysBetween(c.lastDone,t)} 天前）`:'還沒完成過服務'}</p></div>`).join('')||'<p class="empty">找不到符合的客人。</p>'}</div>`;
+ <div style="margin-top:10px">${list.map(c=>`<div class="item"><div class="top"><span class="t">${esc(c.name)}</span><span class="sub">完成 ${c.count} 次</span></div><p class="sub">手機 ${esc(c.phone)}${c.gender?'・'+esc(c.gender):''}${c.birthday?'・生日 '+esc(c.birthday):''}${c.level?'・'+esc(c.level):''}${c.line?'':'・未綁LINE'}</p><p class="sub">${c.next?'下次預約 '+nice(c.next):c.lastDone?`最近完成 ${nice(c.lastDone)}（${daysBetween(c.lastDone,t)} 天前）`:'還沒完成過服務'}</p></div>`).join('')||'<p class="empty">找不到符合的客人。</p>'}</div>`;
 }
 /* 報表 */
 function adminReport(){
@@ -602,8 +633,8 @@ function renderNb(){
 /* 圖文選單 */
 const grid=(c,r)=>{const a=[];for(let j=0;j<r;j++)for(let i=0;i<c;i++)a.push([i/c,j/r,(i+1)/c,(j+1)/r]);return a;};
 const LAY={brand6:{h:1686,t:'上方店名＋左右長格（曜顏室版）',top:1/3,a:[[0,1/3,.25,1],[.25,1/3,.5,.642],[.5,1/3,.75,.642],[.25,.642,.5,1],[.5,.642,.75,1],[.75,1/3,1,1]]},six:{h:1686,t:'6 格',a:grid(3,2)},four:{h:1686,t:'4 格',a:grid(2,2)},three:{h:843,t:'3 格（矮版）',a:grid(3,1)},two:{h:843,t:'2 格（矮版）',a:grid(2,1)}};
-const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmine','在聊天室看我的預約'],['book','開啟預約網頁'],['mine','開啟我的預約網頁'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
-function defMenu(d){const L=d.shop.links||{};return{layout:'brand6',bar:'點我展開選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的會員',type:'chatmine',value:''},{label:'店家資訊',type:'contact',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'最新活動',type:'link',value:L.instagram||''},{label:'款式介紹／價目表',type:'book',value:''}]};}
+const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmember','在聊天室顯示會員卡'],['chatmine','在聊天室看我的預約'],['book','開啟預約網頁'],['mine','開啟我的預約網頁'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
+function defMenu(d){const L=d.shop.links||{};return{layout:'brand6',bar:'點我展開選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的會員',type:'chatmember',value:''},{label:'店家資訊',type:'contact',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'最新活動',type:'link',value:L.instagram||''},{label:'款式介紹／價目表',type:'book',value:''}]};}
 function adminMenu(d){
  if(!A.menu)A.menu=Object.assign(defMenu(d),clone(d.menu||{}));
  if(!LAY[A.menu.layout])A.menu.layout='brand6';
@@ -795,7 +826,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.da
   if(kind==='item'&&A.edit){const ed=A.edit,files=[...t.files].slice(0,5-(ed.imgs||[]).length);if([...t.files].length>files.length)toast('最多 5 張照片');ed.upl=true;renderEdit();for(const f of files){try{const u=await shrinkFit(f);(ed.imgs=ed.imgs||[]).push(u);ed.dirty=true;}catch(_){toast('有一張圖片無法讀取，已略過');}}ed.upl=false;if(A.edit===ed)renderEdit();return;}
   let url;try{url=await shrink(t.files[0],kind==='logo'?200:280);}catch(_){toast('這張圖片無法讀取，請換一張');return;}
   if(kind==='logo'){readShop();A.data.shop.logo=url;renderAdmin();toast('店標已換好，記得按「儲存店家設定」');}else if(A.edit){A.edit.item.img=url;renderEdit();}}});
-document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)B.f[f]=e.target.value;const ek=e.target.dataset&&e.target.dataset.e;if(ek&&A.edit)A.edit.item[ek]=e.target.value;const nk=e.target.dataset&&e.target.dataset.n;if(nk&&A.nb){A.nb[nk]=e.target.value;A.nb.conflict=false;}const mk=e.target.dataset&&e.target.dataset.m;if(mk&&A.menu){const[k,i]=mk.split(':');if(i!==undefined)A.menu.cells[+i][k]=e.target.value;else A.menu[k]=e.target.value;drawPreview();}if(e.target.id==='q'){A.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=document.getElementById('q');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}}});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)B.f[f]=e.target.value;const mf=e.target.dataset&&e.target.dataset.mf;if(mf&&S.mf)S.mf[mf]=e.target.value;const ek=e.target.dataset&&e.target.dataset.e;if(ek&&A.edit)A.edit.item[ek]=e.target.value;const nk=e.target.dataset&&e.target.dataset.n;if(nk&&A.nb){A.nb[nk]=e.target.value;A.nb.conflict=false;}const mk=e.target.dataset&&e.target.dataset.m;if(mk&&A.menu){const[k,i]=mk.split(':');if(i!==undefined)A.menu.cells[+i][k]=e.target.value;else A.menu[k]=e.target.value;drawPreview();}if(e.target.id==='q'){A.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=document.getElementById('q');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}}});
 document.addEventListener('keydown',e=>{if(P.id){if(e.key==='Escape'){P.id=null;renderView();return;}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){viewGo(Math.max(0,P.i+(e.key==='ArrowRight'?1:-1)));return;}}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='view'){openView(e.target.dataset.id);return;}if(e.key==='Escape'&&B.open&&!B.busy){B.open=false;renderModal();}if(e.key==='Escape'&&A.edit&&!A.busy){A.edit=null;renderEdit();}if(e.key==='Escape'&&A.nb&&!A.busy){A.nb=null;renderNb();}if(e.key==='Enter'&&e.target.id==='pw'){e.preventDefault();adminAct('login');}});
 addEventListener('hashchange',()=>location.reload());
 
@@ -805,7 +836,7 @@ addEventListener('hashchange',()=>location.reload());
  const r=await api('config',{},true);
  if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+(ADMIN?'｜後台':'｜線上預約');}else S.err=r.error;
  if(ADMIN){if(A.pw){A.busy=true;renderAdmin();loadAdmin();}else renderAdmin();}
- else{const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');setTimeout(()=>goCard(pay),400);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact')){S.tab=t;if(t==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
+ else{const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');setTimeout(()=>goCard(pay),400);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}if(!DEMO&&idToken)api('member',{idToken}).then(r=>{if(r.ok&&r.member){const m=r.member;if(!B.f.name)B.f.name=m.name||'';if(!B.f.phone)B.f.phone=m.phone||'';if(!B.f.birthday)B.f.birthday=m.birthday||'';}});render();}
 })();
 }
 </script>
