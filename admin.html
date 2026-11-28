@@ -159,7 +159,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-11-28e';                         // 這版後台需要的後端版本
+const NEED='2026-11-29a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付訂金','已確認','已完成','已取消'];
@@ -652,7 +652,8 @@ VIEW.shop=()=>`<div class="card"><h3>預約規則</h3>
  <p class="sub">這兩個網址會用在 LINE 訊息按鈕、圖文選單和刷卡付款完成後返回的頁面。</p></div>
  <button class="btn wide" data-a="saveSysShop">儲存</button>`;
 VIEW.pay=()=>{const p=D.deposit,o=D.other;
- return `<div class="card"><h3>付款方式</h3><label class="check"><input id="py-tr" type="checkbox" ${o.transfer?'checked':''}> 銀行轉帳</label><label class="check"><input id="py-card" type="checkbox" ${o.card?'checked':''}> 線上刷卡（藍新金流）${D.cardReady?' <span class="tag s1">金鑰已設定</span>':' <span class="tag s3">金鑰未設定</span>'}</label></div>
+ return `<div class="card"><h3>付款方式</h3><label class="check"><input id="py-tr" type="checkbox" ${o.transfer?'checked':''}> 銀行轉帳</label><label class="check"><input id="py-card" type="checkbox" ${o.card?'checked':''}> 線上付款（藍新金流）${D.cardReady?' <span class="tag s1">金鑰已設定</span>':' <span class="tag s3">金鑰未設定</span>'}</label>
+ <label>線上付款可選的方式（要和藍新後台開通的一致）</label><div class="row">${[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']].map(([k,t])=>`<label class="check" style="margin:4px 14px 4px 0"><input type="checkbox" data-wallet="${k}" ${(o.wallets||['CREDIT','APPLEPAY','ANDROIDPAY','SAMSUNGPAY']).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
  <div class="card"><h3>匯款帳戶</h3><div class="grid g2"><div><label for="py-bank">銀行名稱</label><input id="py-bank" value="${esc(p.bank)}"></div><div><label for="py-code">銀行代碼</label><input id="py-code" inputmode="numeric" value="${esc(p.code)}"></div><div><label for="py-acc">帳號</label><input id="py-acc" inputmode="numeric" value="${esc(p.account)}"></div><div><label for="py-name">戶名</label><input id="py-name" value="${esc(p.name)}"></div></div></div>
  <div class="card"><h3>訂金規則</h3><label for="py-hours">幾小時內沒付訂金自動取消</label><input id="py-hours" type="number" min="1" value="${p.hours}"><label for="py-policy">訂金規定（客人預約時會看到）</label><textarea id="py-policy">${esc(p.policy)}</textarea>
  <label for="py-consent">同意書（留空 = 不需要勾選）</label><textarea id="py-consent">${esc(o.consent||'')}</textarea><p class="sub">每個項目的訂金金額在「服務項目」設定。</p></div>
@@ -768,7 +769,7 @@ const ACT={
  logoOff:()=>saveShop(s=>{s.logo='';},'已移除店標'),
  saveDesign:()=>saveShop(s=>{Object.assign(s,{shop:$('sh-shop').value,hours:$('sh-hours').value,phone:$('sh-phone').value,address:$('sh-addr').value,notice:$('sh-notice').value});s.links={instagram:$('ln-ig').value,line:$('ln-line').value,map:$('ln-map').value,email:$('ln-mail').value};s.look={head:$('lk-h').value,body:$('lk-b').value,size:$('lk-s').value};}),
  saveSysShop:async()=>{const r=await call('adminSaveSystem',{sys:{window:$('sy-win').value,chooseStaff:$('sy-staff').checked}});if(!r.ok){toast(r.error);return;}await saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();});},
- savePay:()=>saveShop((s,p,o)=>{Object.assign(p,{bank:$('py-bank').value,code:$('py-code').value,account:$('py-acc').value,name:$('py-name').value,hours:$('py-hours').value,policy:$('py-policy').value});o.transfer=$('py-tr').checked;o.card=$('py-card').checked;o.consent=$('py-consent').value;}),
+ savePay:()=>saveShop((s,p,o)=>{Object.assign(p,{bank:$('py-bank').value,code:$('py-code').value,account:$('py-acc').value,name:$('py-name').value,hours:$('py-hours').value,policy:$('py-policy').value});o.transfer=$('py-tr').checked;o.card=$('py-card').checked;o.wallets=[...document.querySelectorAll('[data-wallet]:checked')].map(x=>x.dataset.wallet);if(!o.wallets.length)o.wallets=['CREDIT'];o.consent=$('py-consent').value;}),
  saveNoti:()=>saveShop((s,p,o)=>{o.email=$('nt-mail').value.trim();}),
  store:el=>switchStore(el.dataset.v),
  storeAdd:async()=>{const name=$('ns-name').value.trim(),api=$('ns-api').value.trim();if(!name){toast('請填商店名稱');return;}if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(api)){toast('網址格式不對，應該是 https://script.google.com/macros/s/…/exec');return;}

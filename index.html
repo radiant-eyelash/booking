@@ -222,7 +222,8 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-11-28e';
+const VER='2026-11-29a';
+const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -502,11 +503,12 @@ function payBlock(){
  const p=cfg.pay||{transfer:true},m=payMethod(),f=B.f;
  let h='';
  if(p.card&&p.transfer)h+=`<label>訂金付款方式</label><div class="seg"><button class="chip ${m==='信用卡'?'on':''}" data-a="pm" data-v="信用卡">線上刷卡</button><button class="chip ${m==='轉帳'?'on':''}" data-a="pm" data-v="轉帳">銀行轉帳</button></div>`;
- if(m==='信用卡')return h+`<p class="sub" style="margin-top:10px">按「送出預約」後會前往藍新金流的安全刷卡頁面，付款成功預約就會自動確認。</p>`;
+ if(m==='信用卡'){const ws=WALLET.filter(x=>(p.wallets||['CREDIT']).includes(x[0]));if(!ws.some(x=>x[0]===B.wallet))B.wallet=ws[0][0];
+  return h+(ws.length>1?`<label>選擇付款方式</label><div class="seg" style="flex-wrap:wrap">${ws.map(([k,t])=>`<button class="chip ${B.wallet===k?'on':''}" data-a="wallet" data-v="${k}">${t}</button>`).join('')}</div>`:'')+`<p class="sub" style="margin-top:10px">按「送出預約」後會前往藍新金流的安全付款頁面，付款成功預約就會自動確認。</p>`;}
  return h+bankBox(cfg.deposit)+`<label for="f-last5">匯款後五碼（已匯款可先填，之後也能補填）</label><input id="f-last5" data-f="last5" inputmode="numeric" maxlength="5" value="${esc(f.last5)}" placeholder="例如：12345">`;
 }
-async function goCard(id){
- const r=await api('cardPay',{id,idToken,phone:B.f.phone});
+async function goCard(id,wallet){
+ const r=await api('cardPay',{id,idToken,phone:B.f.phone,wallet:wallet||''});
  if(!r.ok){toast(r.error||'無法開啟刷卡頁面');return false;}
  const fm=document.createElement('form');fm.method='POST';fm.action=r.gateway;
  for(const k in r.fields){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=r.fields[k];fm.appendChild(i);}
@@ -536,6 +538,7 @@ async function clientAct(a,el){
  if(a==='pick'){Object.assign(B,{open:true,step:1,svc:cfg.services.find(s=>s.id===el.dataset.id),add:[],staff:'',date:'',time:'',slots:null,agree:false,consent:false,result:null,busy:false});enter();return;}
  if(a==='close'||(a==='maskclose'&&el===document.querySelector('.mask'))){if(B.busy)return;B.open=false;renderModal();return;}
  if(a==='addon'){const id=el.dataset.id;B.add=B.add.includes(id)?B.add.filter(x=>x!==id):B.add.concat(id);B.time='';renderModal();return;}
+ if(a==='wallet'){B.wallet=el.dataset.v;renderModal();return;}
  if(a==='staff'){B.staff=el.dataset.v||'';B.time='';renderModal();return;}
  if(a==='date'){B.date=el.dataset.v;B.time='';renderModal();return;}
  if(a==='time'){B.time=el.dataset.v;renderModal();return;}
@@ -549,7 +552,7 @@ async function clientAct(a,el){
   const r=await api('book',Object.assign({serviceId:B.svc.id,addons:B.add,date:B.date,time:B.time,idToken,payMethod:payMethod(),consent:B.consent,staff:B.staff||''},B.f));
   B.busy=false;
   if(!r.ok){B.err=r.error||'送出失敗';if(/剛被預約走/.test(B.err)){B.step=steps().indexOf('time')+1;toast(B.err);loadSlots();return;}renderModal();return;}
-  if(r.status==='待付訂金'&&r.payMethod==='信用卡'){B.busy=true;renderModal();const went=await goCard(r.id);if(went)return;B.busy=false;}
+  if(r.status==='待付訂金'&&r.payMethod==='信用卡'){B.busy=true;renderModal();const went=await goCard(r.id,B.wallet);if(went)return;B.busy=false;}
   B.result=r;B.f.last5='';B.f.note='';renderModal();return;
  }
  if(a==='pm'){B.pm=el.dataset.v;renderModal();return;}
