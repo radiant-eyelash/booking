@@ -222,7 +222,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-11-29c';
+const VER='2026-12-02a';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -421,6 +421,7 @@ function mineView(){
  const k=S.mk;
  if(k){
   h+=`<div class="stat"><div><small>🎁 點數</small><b>${k.points} 點</b></div><div><small>💰 儲值金</small><b>${money(k.balance)}</b></div></div>`;
+  if(k.expiring&&k.expiring.length&&k.expiring[0].expire)h+=`<p class="sub" style="margin:-4px 0 10px">💰 儲值金效期：${k.expiring.map(x=>`${money(x.amount)} 於 ${esc(x.expire)} 到期`).join('、')}</p>`;
   h+=`<div class="card"><b>⭐ ${esc(k.level)}${k.disc<100?`・享 ${k.disc%10?k.disc:k.disc/10} 折`:''}</b><p class="sub" style="margin:4px 0 0">累計消費 ${money(k.spend)}・完成 ${k.count} 次${k.next?`<br>再消費 ${money(k.next.need)}${k.next.needCount?`、${k.next.needCount} 次`:''} 就升級「${esc(k.next.name)}」`:''}${k.pointOn?`<br>每消費 ${money(k.per)} 得 1 點，1 點可折 ${money(k.pointValue)}`:''}</p></div>`;
   if(k.tickets.length)h+=`<div class="cat" style="margin-top:6px">我的票券 <span class="cnt">${k.tickets.length}</span></div>`+k.tickets.map(t=>`<div class="card" style="border-left:4px solid var(--gold)"><b>🎟 ${esc(t.name)}</b><p class="sub" style="margin:2px 0 0">${t.type==='計次券'?`剩 ${t.left} / ${t.total} 次`:`折抵 ${money(t.amount)}`}${t.expire?`・使用期限 ${esc(t.expire)}`:''}<br>到店結帳時告訴店家要使用即可</p></div>`).join('');
   if(k.walletLog.length||k.pointLog.length)h+=`<details class="card"><summary><b>儲值金與點數明細</b></summary>${k.walletLog.map(x=>`<p class="sub" style="display:flex;justify-content:space-between;margin:6px 0"><span>${esc(x.time.slice(0,10))} ${esc(x.type)}</span><b>${x.amount>0?'+':'-'}${money(Math.abs(x.amount))}</b></p>`).join('')}${k.pointLog.map(x=>`<p class="sub" style="display:flex;justify-content:space-between;margin:6px 0"><span>${esc(x.time.slice(0,10))} ${esc(x.why)}</span><b>${x.n>0?'+':''}${x.n} 點</b></p>`).join('')}</details>`;

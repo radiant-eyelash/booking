@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-01b';                         // 這版後台需要的後端版本
+const NEED='2026-12-02a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付訂金','待確認','已確認','已完成','已取消'];
@@ -660,7 +660,7 @@ function mkBox(p){
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="quick" data-k="wallet" data-v="${esc(p)}">儲值</button><button class="btn sm ghost" data-a="quick" data-k="points" data-v="${esc(p)}">調整點數</button><button class="btn sm ghost" data-a="quick" data-k="ticket" data-v="${esc(p)}">發票券</button></div>`;
 }
 function notReady(){return D.mk&&D.mk.ready?'':`<div class="alert"><span class="sp">試算表還沒有「點數紀錄、儲值紀錄、票券」分頁，請到 Apps Script 執行一次 setup。</span></div>`;}
-async function saveMk(msg){const m=MK();const r=await call('adminSaveMk',{levels:m.levels,points:m.points,plans:m.plans,tpls:m.tpls});if(r.ok){toast(msg||'已儲存');reload(true);}else toast(r.error);}
+async function saveMk(msg){const m=MK();const r=await call('adminSaveMk',{levels:m.levels,points:m.points,plans:m.plans,tpls:m.tpls,wallet:m.wallet});if(r.ok){toast(msg||'已儲存');reload(true);}else toast(r.error);}
 
 VIEW.level=()=>{const m=MK(),cnt={};Object.values(m.lv).forEach(n=>cnt[n]=(cnt[n]||0)+1);const L=m.levels;
  return notReady()+`<div class="card"><h3>會員等級 <small>依「已完成」預約的累計消費和次數自動升級</small></h3>
@@ -705,10 +705,24 @@ VIEW.wallet=()=>{const m=MK(),bal=Object.keys(m.bal).filter(p=>m.bal[p]>0).sort(
  <label>儲值方案（點一下自動帶入）</label><div class="chips">${m.plans.map(x=>`<button class="chip" data-a="plan" data-pay="${x.pay}" data-bonus="${x.bonus}">儲 ${money(x.pay)}${x.bonus?' 送 '+money(x.bonus):''}</button>`).join('')}</div>
  <div class="grid g3"><div><label for="wa-a">金額</label><input id="wa-a" type="number" min="0"></div><div><label for="wa-b">贈送金額</label><input id="wa-b" type="number" min="0" value="0"></div><div><label for="wa-m">付款方式</label><select id="wa-m"><option>現金</option><option>轉帳</option><option>刷卡</option><option>其他</option></select></div></div>
  <label for="wa-n">備註</label><input id="wa-n"><button class="btn wide" data-a="walGo">送出</button><p class="sub">結帳時也可以直接扣儲值金；扣款與退款不能超過餘額。</p></div>
+ ${walletExpiryCard(m)}
  <div class="card"><h3>儲值方案</h3>${m.plans.map((x,i)=>`<div class="grid g3" style="align-items:end"><div><label>儲值金額</label><input type="number" data-plan="${i}:pay" value="${x.pay}"></div><div><label>贈送</label><input type="number" data-plan="${i}:bonus" value="${x.bonus}"></div><div><button class="btn sm bad" data-a="planDel" data-i="${i}">刪除</button></div></div>`).join('')}
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="planAdd">＋ 新增方案</button><span style="flex:1"></span><button class="btn" data-a="saveMk">儲存方案</button></div></div>
  <div class="grid g2"><div class="card"><h3>餘額名單</h3>${bal.length?bal.slice(0,30).map(p=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(nameBy(p))} <span class="sub">${esc(p)}</span></span><b>${money(m.bal[p])}</b></div>`).join(''):'<p class="sub">還沒有人儲值</p>'}</div>
  <div class="card"><h3>最近紀錄</h3>${m.walLog.length?m.walLog.slice(0,30).map(x=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(x.name||x.phone)}・${esc(x.type)}${x.note?'・'+esc(x.note):''} <span class="sub">${esc(x.time)}</span></span><b class="${x.amount<0?'bad-t':'ok-t'}">${x.amount>0?'+':''}${money(x.amount).replace('NT$-','-NT$')}</b></div>`).join(''):'<p class="sub">還沒有紀錄</p>'}</div></div>`;};
+
+function walletExpiryCard(m){const W=m.wallet||{days:365,remind:60,auto:false,msg:''},t=D.today,soonTo=addDays(t,+W.remind||60),L=m.lots||{};
+ const rows=[];Object.keys(L).forEach(p=>L[p].forEach(l=>rows.push(Object.assign({phone:p},l))));rows.sort((a,b)=>String(a.expire).localeCompare(String(b.expire)));
+ const soon=rows.filter(r=>r.expire&&r.expire>t&&r.expire<=soonTo),gone=rows.filter(r=>r.expire&&r.expire<=t),lined=p=>D.customers.some(c=>c.phone===p&&c.line);
+ const li=r=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(nameBy(r.phone))} <span class="sub">${esc(r.phone)}・${esc(r.date)} 儲值・${lined(r.phone)?'已綁 LINE':'<b class="warn-t">未綁 LINE</b>'}${r.reminded?'・已提醒':''}</span></span><b>${money(r.left)}・${esc(r.expire)} 到期</b></div>`;
+ return `<div class="card"><h3>儲值金效期與到期提醒</h3>
+ <div class="grid g3"><div><label>儲值金效期（天，0 = 不限）</label><input type="number" min="0" data-wv="days" value="${W.days}"></div><div><label>到期前幾天提醒</label><input type="number" min="0" data-wv="remind" value="${W.remind}"></div><div><label>到期後</label><select data-wv="auto"><option value="0" ${W.auto?'':'selected'}>只標示「已過期」，由我決定</option><option value="1" ${W.auto?'selected':''}>自動扣除到期金額</option></select></div></div>
+ <label>提醒訊息（可用 {姓名}、{金額}、{到期日}、{店名}）</label><textarea data-wv="msg" style="min-height:110px">${esc(W.msg)}</textarea>
+ <p class="sub">每筆儲值從儲值日起算效期，扣款時先扣最早的那筆。每天上午 11 點自動檢查：快到期的顧客有綁 LINE 就自動傳提醒（每筆只提醒一次），沒綁 LINE 的會寄信給你，請你自己聯絡。</p>
+ <button class="btn wide" data-a="saveMk">儲存效期設定</button>
+ <h4 class="serif" style="margin:16px 0 6px">${W.remind} 天內到期（${soon.length} 筆）</h4>${soon.length?soon.map(li).join(''):'<p class="sub">目前沒有快到期的儲值金</p>'}
+ ${gone.length?`<h4 class="serif" style="margin:16px 0 6px">已過期（${gone.length} 筆）</h4>${gone.map(li).join('')}`:''}
+ <details style="margin-top:12px"><summary class="sub">全部儲值金到期日（${rows.length} 筆）</summary>${rows.map(li).join('')}</details></div>`;}
 
 /* ---- 結帳 ---- */
 function openCheckout(id){
@@ -998,6 +1012,7 @@ document.addEventListener('change',async e=>{
  if(t.id==='rh-per'){D.rules['每日不同營業時間']=t.checked?'是':'否';const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{};if(t.checked&&!Object.keys(W).length)for(let k=0;k<7;k++)if(!(D.rules['每週公休']||[]).includes(k)){const R=D.rules;W[k]=R['休息開始']&&R['休息結束']?[[R['可預約開始'],R['休息開始']],[R['休息結束'],R['可預約結束']]]:[[R['可預約開始'],R['可預約結束']]];}render();return;}
  if(t.id==='rc-mail'){$('rc-mreq').disabled=!t.checked;if(!t.checked)$('rc-mreq').checked=false;return;}
  if(t.dataset.seg){const[k,j,x]=t.dataset.seg.split(':');D.rules['每日營業時段'][k][+j][+x]=t.value;return;}
+ if(t.dataset.wv==='auto'){MK().wallet.auto=t.value==='1';return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.pc&&t.type==='checkbox'){MK().points[t.dataset.pc]=t.checked;return;}
  if(t.dataset.k&&t.tagName==='SELECT'){U[t.dataset.k]=t.value;render();return;}
@@ -1018,6 +1033,7 @@ document.addEventListener('input',e=>{
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.lv){const[i,k]=t.dataset.lv.split(':');MK().levels[+i][k]=k==='name'?t.value:+t.value||0;return;}
  if(t.dataset.plan){const[i,k]=t.dataset.plan.split(':');MK().plans[+i][k]=+t.value||0;return;}
+ if(t.dataset.wv){const m=MK();m.wallet=m.wallet||{};const k=t.dataset.wv;m.wallet[k]=k==='msg'?t.value:k==='auto'?t.value==='1':+t.value||0;return;}
  if(t.dataset.pc&&t.type!=='checkbox'){MK().points[t.dataset.pc]=+t.value||0;return;}
  const mk=t.dataset.m;if(mk&&U.menu){const[k,i]=mk.split(':');if(i!==undefined)U.menu.cells[+i][k]=t.value;else U.menu[k]=t.value;drawPreview();}
 });
