@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-11-29c';                         // 這版後台需要的後端版本
+const NEED='2026-12-01a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付訂金','待確認','已確認','已完成','已取消'];
@@ -469,14 +469,19 @@ VIEW.report=()=>{
 VIEW.cust=()=>{
  const N=D.other.churn||30,t=D.today,q=U.cq.trim(),cs=D.customers,m=t.slice(5,7);
  const lost=c=>c.lastDone&&!c.next&&daysBetween(c.lastDone,t)>N;
- const F={all:[()=>true,'全部'],churn:[lost,`超過 ${N} 天沒回來`],vip:[c=>/VIP/i.test(c.tags||''),'VIP'],bday:[c=>(c.birthday||'').slice(5,7)===m,'本月壽星'],line:[c=>c.line,'已綁 LINE'],black:[c=>c.black,'黑名單']};
- let l=cs.filter(F[U.cf][0]).filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)||String(c.tags||'').includes(q));
- l.sort(U.cf==='churn'?(a,b)=>a.lastDone.localeCompare(b.lastDone):(a,b)=>String(b.last).localeCompare(String(a.last)));
+ const MKd=D.mk||{bal:{},pts:{},lv:{},levels:[]};
+ const F={all:[()=>true,'全部'],wallet:[c=>(MKd.bal[c.phone]||0)>0,'有儲值金'],points:[c=>(MKd.pts[c.phone]||0)>0,'有點數'],churn:[lost,`超過 ${N} 天沒回來`],vip:[c=>/VIP/i.test(c.tags||''),'VIP'],bday:[c=>(c.birthday||'').slice(5,7)===m,'本月壽星'],line:[c=>c.line,'已綁 LINE'],black:[c=>c.black,'黑名單']};
+ const lvOf=c=>MKd.lv[c.phone]||((MKd.levels[0]||{}).name||'');
+ let l=cs.filter(F[U.cf][0]).filter(c=>!U.clv||lvOf(c)===U.clv).filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)||String(c.tags||'').includes(q));
+ if(U.cf==='wallet')l.sort((a,b)=>(MKd.bal[b.phone]||0)-(MKd.bal[a.phone]||0));
+ else l.sort(U.cf==='churn'?(a,b)=>a.lastDone.localeCompare(b.lastDone):(a,b)=>String(b.last).localeCompare(String(a.last)));
+ const totBal=l.reduce((s,c)=>s+(MKd.bal[c.phone]||0),0);
  return `<div class="card"><div class="chips">${Object.keys(F).map(k=>`<button class="chip ${U.cf===k?'on':''}" data-a="set" data-k="cf" data-v="${k}">${F[k][1]} ${cs.filter(F[k][0]).length}</button>`).join('')}</div>
- <input id="cq" data-k="cq" placeholder="搜尋姓名、手機、標籤" value="${esc(U.cq)}" aria-label="搜尋顧客"></div>
+ <div class="grid g2"><select data-k="clv" aria-label="會員等級"><option value="">全部會員等級</option>${MKd.levels.map(x=>`<option ${U.clv===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id="cq" data-k="cq" placeholder="搜尋姓名、手機、標籤" value="${esc(U.cq)}" aria-label="搜尋顧客"></div></div>
+ <div class="row" style="margin-bottom:10px"><span class="sub" style="flex:1">共 ${l.length} 位${totBal?`・儲值金合計 ${money(totBal)}`:''}</span><button class="btn sm" data-a="impOpen">匯入顧客</button><button class="btn sm ghost" data-a="custCsv">匯出名單</button></div><div>
  ${l.slice(0,200).map(c=>`<div class="item" data-a="custOpen" data-v="${esc(c.phone)}" style="cursor:pointer"><div class="hd"><span class="t">${esc(c.name)}</span>${c.black?'<span class="tag s4">黑名單</span>':''}${(c.tags||'').split(/[,，、\s]+/).filter(Boolean).map(x=>`<span class="tag gold">${esc(x)}</span>`).join('')}<span class="sp"></span><span class="sub">完成 ${c.count} 次</span></div>
  <p class="sub">${mkLine(c.phone)}${esc(c.phone)}${c.gender?'・'+esc(c.gender):''}${c.birthday?'・生日 '+esc(c.birthday):''}${c.line?'・LINE':''}${c.next?'・下次 '+esc(nice(c.next)):c.lastDone?'・上次 '+esc(nice(c.lastDone)):''}</p>${c.note?`<p class="sub">📝 ${esc(c.note.slice(0,60))}</p>`:''}</div>`).join('')}
- ${l.length?'':'<p class="empty">沒有符合的顧客</p>'}${l.length>200?'<p class="sub">只顯示前 200 位，請用搜尋縮小範圍。</p>':''}`;
+ ${l.length?'':'<p class="empty">沒有符合的顧客</p>'}${l.length>200?'<p class="sub">只顯示前 200 位，請用搜尋縮小範圍。</p>':''}</div>`;
 };
 async function custOpen(phone){
  const c=D.customers.find(x=>x.phone===phone)||{phone,name:''};U.edit=c;
@@ -484,6 +489,7 @@ async function custOpen(phone){
  <div class="grid g3" style="margin-top:12px"><div class="kpi"><small>完成次數</small><b>${c.count||0}</b></div><div class="kpi"><small>上次來店</small><b style="font-size:16px">${esc(nice(c.lastDone)||'—')}</b></div><div class="kpi"><small>下次預約</small><b style="font-size:16px">${esc(nice(c.next)||'—')}</b></div></div>
  ${mkBox(c.phone)}
  <label for="cu-name">姓名</label><input id="cu-name" value="${esc(c.name)}">
+ ${D.mk?`<label for="cu-lv">指定會員等級（留空 = 依消費自動）</label><select id="cu-lv"><option value="">依消費自動計算</option>${D.mk.levels.map(x=>`<option ${c.setLevel===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
  <label for="cu-tags">標籤（用逗號分開，例如 VIP, 敏感肌）</label><input id="cu-tags" value="${esc(c.tags||'')}">
  <label for="cu-note">備註（款式、膠水過敏、喜好…只有你看得到）</label><textarea id="cu-note">${esc(c.note||'')}</textarea>
  <label class="check"><input id="cu-black" type="checkbox" ${c.black?'checked':''}> 列入黑名單（只做標記提醒）</label>
@@ -494,9 +500,42 @@ async function custOpen(phone){
 }
 async function custSave(el){
  const c=U.edit;el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCustomer',{phone:c.phone,name:$('cu-name').value,tags:$('cu-tags').value,note:$('cu-note').value,black:$('cu-black').checked});
+ const r=await call('adminCustomer',{phone:c.phone,name:$('cu-name').value,tags:$('cu-tags').value,note:$('cu-note').value,black:$('cu-black').checked,setLevel:$('cu-lv')?$('cu-lv').value:undefined});
  if(r.ok){closeModal();toast('已儲存');reload(true);}else{el.disabled=false;el.textContent='儲存';toast(r.error);}
 }
+
+/* ---- 匯入顧客（Excel／CSV，例如從 VibeAI 匯出的檔案） ---- */
+const IMP_COLS={name:['姓名','顧客姓名','名字','name'],nick:['LINE名稱','LINE 名稱','暱稱','顯示名稱','LINE暱稱'],phone:['手機','電話','手機號碼','聯絡電話','phone'],birthday:['生日','birthday'],gender:['性別','gender'],email:['Email','email','電子郵件','信箱'],
+ level:['會員等級','等級','level'],tags:['標籤','tags'],note:['備註','顧客備註','note'],balance:['儲值金','儲值金餘額','儲值餘額','餘額','balance','wallet'],points:['點數','剩餘點數','集點','points']};
+function impOpen(){U.imp=null;openModal('匯入顧客',`<p class="sub">支援 Excel（.xlsx）或 CSV。會自動辨識「姓名、手機、生日、性別、Email、會員等級、標籤、備註、儲值金、點數」欄位。</p>
+ <ol class="sub" style="padding-left:18px"><li>到 VibeAI「顧客管理」按「匯出 Excel」（或「店家設定 → 帳號安全 → 匯出全部店家資料」，裡面的顧客、儲值金、點數檔案也可以）。</li><li>在這裡選擇檔案，確認預覽後按「開始匯入」。</li></ol>
+ <label class="up">選擇檔案<input type="file" accept=".xlsx,.xls,.csv" data-file="imp"></label><div id="imp-box"></div>`,`<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="impGo" id="imp-go" disabled>開始匯入</button></div>`);}
+async function loadXlsx(){if(window.XLSX)return;await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+function normDate(v){if(v==null||v==='')return'';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);}const m=String(v).trim().replace(/[\/.年月]/g,'-').replace(/日/,'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
+async function impFile(file){
+ const box=$('imp-box');box.innerHTML=`<p class="empty">${spin}</p>`;
+ let rows=[];
+ try{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}));});}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 Excel 或 CSV</p>';return;}
+ if(!rows.length){box.innerHTML='<p class="err">檔案裡沒有資料</p>';return;}
+ const keys=Object.keys(rows[0]),find=k=>keys.find(h=>IMP_COLS[k].some(c=>String(h).replace(/\s/g,'').toLowerCase()===c.replace(/\s/g,'').toLowerCase()))||keys.find(h=>IMP_COLS[k].some(c=>String(h).includes(c)));
+ const map={};Object.keys(IMP_COLS).forEach(k=>map[k]=find(k));
+ if(!map.phone){box.innerHTML=`<p class="err">找不到「手機」欄位。檔案的欄位有：${esc(keys.join('、'))}</p>`;return;}
+ const g=v=>{v=String(v||'').trim();return /^(女|female|f)$/i.test(v)?'女':/^(男|male|m)$/i.test(v)?'男':v?'不公開':'';};
+ const out=rows.map(r=>({name:String(r[map.name]||'').replace('（尚未取得姓名）','').trim()||String(map.nick?r[map.nick]:'').trim(),phone:String(r[map.phone]||''),birthday:normDate(map.birthday?r[map.birthday]:''),gender:map.gender?g(r[map.gender]):'',email:map.email?r[map.email]:'',
+  level:map.level?String(r[map.level]).trim():'',tags:map.tags?r[map.tags]:'',note:[map.note?r[map.note]:'',map.nick&&r[map.nick]&&r[map.nick]!==r[map.name]?'LINE 名稱：'+r[map.nick]:''].filter(Boolean).join('\n'),balance:map.balance?r[map.balance]:undefined,points:map.points?r[map.points]:undefined}));
+ const valid=out.filter(x=>/^09\d{8}$/.test(String(x.phone).replace(/[^\d]/g,'').replace(/^886/,'0')));
+ U.imp={rows:valid,src:file.name};
+ box.innerHTML=`<div class="card" style="margin-top:12px"><p>共 <b>${out.length}</b> 筆，有手機可匯入 <b>${valid.length}</b> 筆（沒有手機的 ${out.length-valid.length} 筆會略過，因為系統用手機辨識顧客）。</p>
+ <p class="sub">對應到的欄位：${Object.keys(map).filter(k=>map[k]).map(k=>`${({name:'姓名',nick:'LINE名稱',phone:'手機',birthday:'生日',gender:'性別',email:'Email',level:'會員等級',tags:'標籤',note:'備註',balance:'儲值金',points:'點數'})[k]} ← ${esc(map[k])}`).join('、')}</p>
+ <p class="sub">有儲值金 ${valid.filter(x=>+String(x.balance||'').replace(/[^\d.-]/g,'')>0).length} 位、有會員等級 ${valid.filter(x=>x.level&&x.level!=='-').length} 位。重複匯入不會重複加錢：儲值金和點數會調整成檔案裡的數字。</p>
+ <div class="tw"><table class="t"><tr><th>姓名</th><th>手機</th><th>等級</th><th>儲值金</th><th>點數</th></tr>${valid.slice(0,8).map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.level)}</td><td>${esc(x.balance??'')}</td><td>${esc(x.points??'')}</td></tr>`).join('')}</table></div></div>`;
+ $('imp-go').disabled=!valid.length;
+}
+async function impGo(el){const I=U.imp;if(!I)return;el.disabled=true;let done=0,sk=0,w=0,p=0,nl=[];
+ for(let i=0;i<I.rows.length;i+=300){el.innerHTML=`${spin} ${Math.min(i+300,I.rows.length)}/${I.rows.length}`;const r=await call('adminImport',{rows:I.rows.slice(i,i+300),source:'VibeAI'});if(!r.ok){toast(r.error);el.disabled=false;el.textContent='開始匯入';return;}done+=r.imported;sk+=r.skipped;w+=r.wallet;p+=r.points;nl=nl.concat(r.newLevels||[]);}
+ closeModal();toast(`匯入完成：${done} 位顧客，${w} 筆儲值金、${p} 筆點數`);if(nl.length)setTimeout(()=>toast('新增會員等級：'+[...new Set(nl)].join('、')),2600);reload(true);}
+function custCsv(){const MKd=D.mk||{bal:{},pts:{},lv:{}};const rows=[['姓名','手機','會員等級','儲值金','點數','完成次數','生日','性別','標籤','備註']].concat(D.customers.map(c=>[c.name,c.phone,MKd.lv[c.phone]||'',MKd.bal[c.phone]||0,MKd.pts[c.phone]||0,c.count,c.birthday||'',c.gender||'',c.tags||'',c.note||'']));
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='顧客名單.csv';a.click();}
 
 /* ---- 服務項目 ---- */
 VIEW.items=()=>{
@@ -917,7 +956,7 @@ const ACT={
  storeDel:el=>{const i=+el.dataset.v;if(!confirm('從這台裝置的清單移除「'+stores[i].name+'」？（不會刪除那間店的任何資料）'))return;stores.splice(i,1);if(cur>=stores.length)cur=0;else if(i<cur)cur--;saveStores();if(i===cur){D=null;}render();},
  issueSend:async el=>{const text=$('is-text').value.trim();if(!text){toast('請描述問題');return;}el.disabled=true;const r=await call('adminIssue',{type:$('is-type').value,text:text+'\n\n（畫面：'+navTitle().join(' / ')+'）'});el.disabled=false;if(r.ok){toast('已送出，謝謝！');reload(true);}else toast(r.error);},
  issueDone:async el=>{const r=await call('adminIssueDone',{time:el.dataset.t,text:el.dataset.x});if(r.ok)reload(true);else toast(r.error);},
- checkout:el=>openCheckout(el.dataset.id),
+ checkout:el=>openCheckout(el.dataset.id),impOpen,impGo:el=>impGo(el),custCsv,
  saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
  clrEnd:()=>{$('rh-endd').value='';},
  segAdd:el=>{const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{},k=el.dataset.v;(W[k]=W[k]||[]).push(W[k].length?['15:00','20:00']:[D.rules['可預約開始']||'11:00',D.rules['可預約結束']||'20:00']);render();},
@@ -965,6 +1004,7 @@ document.addEventListener('change',async e=>{
  try{
   if(f==='photos'){for(const file of [...t.files]){if((U.edit.imgs||[]).length>=5){toast('最多 5 張');break;}U.edit.imgs.push(await shrinkFit(file));drawPhotos();}}
   if(f==='staff'){U.edit.s.photo=await smallPic(t.files[0],200);$('sf-av').innerHTML=`<img class="av" src="${U.edit.s.photo}" alt="">`;}
+  if(f==='imp'){await impFile(t.files[0]);}
   if(f==='logo'){const img=await smallPic(t.files[0],300);await saveShop(s=>{s.logo=img;},'店標已更新');}
  }catch(err){toast('照片無法讀取，請換一張');}
  t.value='';
