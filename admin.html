@@ -516,16 +516,17 @@ function normDate(v){if(v==null||v==='')return'';if(typeof v==='number'){const d
 async function impFile(file){
  const box=$('imp-box');box.innerHTML=`<p class="empty">${spin}</p>`;
  let rows=[];
- try{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}));});}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 Excel 或 CSV</p>';return;}
+ try{await loadXlsx();const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name);const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^\ufeff/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));});}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 Excel 或 CSV</p>';return;}
  if(!rows.length){box.innerHTML='<p class="err">檔案裡沒有資料</p>';return;}
  const keys=Object.keys(rows[0]),find=k=>keys.find(h=>IMP_COLS[k].some(c=>String(h).replace(/\s/g,'').toLowerCase()===c.replace(/\s/g,'').toLowerCase()))||keys.find(h=>IMP_COLS[k].some(c=>String(h).includes(c)));
  const map={};Object.keys(IMP_COLS).forEach(k=>map[k]=find(k));
  if(!map.phone){box.innerHTML=`<p class="err">找不到「手機」欄位。檔案的欄位有：${esc(keys.join('、'))}</p>`;return;}
  const g=v=>{v=String(v||'').trim();return /^(女|female|f)$/i.test(v)?'女':/^(男|male|m)$/i.test(v)?'男':v?'不公開':'';};
- const out=rows.map(r=>({name:String(r[map.name]||'').replace('（尚未取得姓名）','').trim()||String(map.nick?r[map.nick]:'').trim(),phone:String(r[map.phone]||''),birthday:normDate(map.birthday?r[map.birthday]:''),gender:map.gender?g(r[map.gender]):'',email:map.email?r[map.email]:'',
+ const ph=v=>{let d=String(v==null?'':v).replace(/[^\d]/g,'').replace(/^886/,'0');if(/^9\d{8}$/.test(d))d='0'+d;return d;};
+ const out=rows.map(r=>({name:String(r[map.name]||'').replace('（尚未取得姓名）','').trim()||String(map.nick?r[map.nick]:'').trim(),phone:ph(r[map.phone]),birthday:normDate(map.birthday?r[map.birthday]:''),gender:map.gender?g(r[map.gender]):'',email:map.email?r[map.email]:'',
   level:map.level?String(r[map.level]).trim():'',tags:map.tags?r[map.tags]:'',note:[map.note?r[map.note]:'',map.nick&&r[map.nick]&&r[map.nick]!==r[map.name]?'LINE 名稱：'+r[map.nick]:''].filter(Boolean).join('\n'),balance:map.balance?r[map.balance]:undefined,points:map.points?r[map.points]:undefined,
   spent:map.spent?Math.round(+String(r[map.spent]).replace(/[^\d.-]/g,'')||0):undefined,visits:map.visits?Math.round(+r[map.visits]||0):undefined,lastVisit:map.lastVisit?normDate(String(r[map.lastVisit]).slice(0,10)):''}));
- const valid=out.filter(x=>/^09\d{8}$/.test(String(x.phone).replace(/[^\d]/g,'').replace(/^886/,'0')));
+ const valid=out.filter(x=>/^09\d{8}$/.test(x.phone));
  U.imp={rows:valid,src:file.name};
  box.innerHTML=`<div class="card" style="margin-top:12px"><p>共 <b>${out.length}</b> 筆，有手機可匯入 <b>${valid.length}</b> 筆（沒有手機的 ${out.length-valid.length} 筆會略過，因為系統用手機辨識顧客）。</p>
  <p class="sub">對應到的欄位：${Object.keys(map).filter(k=>map[k]).map(k=>`${({name:'姓名',nick:'LINE名稱',phone:'手機',birthday:'生日',gender:'性別',email:'Email',level:'會員等級',tags:'標籤',note:'備註',balance:'儲值金',points:'點數',spent:'消費金額',visits:'來店次數',lastVisit:'最後來店'})[k]} ← ${esc(map[k])}`).join('、')}</p>
