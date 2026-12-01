@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02a';                         // 這版後台需要的後端版本
+const NEED='2026-12-02b';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付訂金','待確認','已確認','已完成','已取消'];
@@ -442,7 +442,7 @@ async function setStatus(id,s){
 
 /* ---- 推廣中心 ---- */
 VIEW.promo=()=>{
- const links=[['LINE 預約連結（推薦）',liffUrl(),'在 LINE 裡打開，客人不用另外登入'],['網頁預約連結',bookUrl(),'貼到 Instagram、Google 商家、網站'],['加 LINE 好友',D.shop.links&&D.shop.links.line,'放在名片、店內立牌']].filter(x=>x[1]);
+ const links=[['LINE 預約連結（推薦）',liffUrl(),'在 LINE 裡打開，客人不用另外登入'],['會員綁定連結',liffUrl()?liffUrl().replace(/[?#].*$/,'')+'?tab=mine&edit=1&bind=1':'','印成 QR Code 貼在店內，老顧客掃描填手機就完成綁定，儲值金和點數會自動對上'],['網頁預約連結',bookUrl(),'貼到 Instagram、Google 商家、網站'],['加 LINE 好友',D.shop.links&&D.shop.links.line,'放在名片、店內立牌']].filter(x=>x[1]);
  const txt=`✨ ${D.shop.shop} 線上預約開放囉！\n不用等回覆，選好項目和時間就完成預約 👇\n${liffUrl()||bookUrl()}\n\n📍 ${D.shop.address||''}\n⏰ ${D.shop.hours||''}`;
  return `<div class="card"><h3>分享預約連結</h3><p class="sub">把連結或 QR Code 放到 IG 簡介、限動、Google 商家、店內立牌，客人掃一下就能預約。</p>
  ${links.map(([t,u,s])=>`<div class="item"><div class="hd"><span class="t">${esc(t)}</span></div><p class="sub">${esc(s)}</p><div class="row" style="align-items:flex-start;gap:14px;margin-top:6px"><img class="qr" alt="${esc(t)} QR Code" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=${encodeURIComponent(u)}"><div style="flex:1;min-width:200px"><div class="copybox"><code>${esc(u)}</code></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="copy" data-v="${esc(u)}">複製連結</button><a class="btn sm ghost" href="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=20&data=${encodeURIComponent(u)}" target="_blank" rel="noopener">下載大張 QR Code</a></div></div></div></div>`).join('')}</div>
@@ -762,6 +762,11 @@ VIEW.lset=()=>`<div class="card"><h3>連線狀態</h3>
  <p>${D.loginChannel?`<span class="ok-t">✔ LINE 登入頻道：${esc(D.loginChannel)}</span>`:'<span class="bad-t">✘ 還沒設定 LINE 登入頻道</span>'}</p>
  <label>Webhook 網址（貼到 LINE Developers → Messaging API → Webhook URL，並開啟 Use webhook）</label><div class="copybox"><code>${esc(D.webhook||'')}</code><button class="btn sm" data-a="copy" data-v="${esc(D.webhook||'')}">複製</button></div>
  <label>LIFF 網址</label><div class="copybox"><code>${esc(liffUrl()||'（未設定）')}</code></div><p class="sub">LIFF 網址在「系統設定 → 店家設定」修改。</p></div>
+ ${D.rules?`<div class="card"><h3>加好友與歡迎訊息</h3>
+ ${sw('fw-on',D.rules['加好友歡迎']!=='否','顧客加好友時自動傳歡迎訊息並請他綁定會員','新好友會收到歡迎訊息和「填寫會員資料」按鈕，留下姓名和手機就完成綁定；已綁定的老顧客重新加好友，會收到「歡迎回來」和儲值金、點數資訊。')}
+ <label for="fw-msg">歡迎訊息（可用 {顧客名稱}、{店名}）</label><textarea id="fw-msg" style="min-height:140px">${esc(D.rules['加好友歡迎訊息'])}</textarea>
+ <p class="sub">手機號碼和匯入的舊顧客相同時，會自動對上儲值金、消費紀錄與會員等級，並寄信通知你。加好友回覆不算 LINE 免費訊息額度。</p>
+ <button class="btn wide" data-a="saveFollow">儲存</button></div>`:''}
  <div class="card"><h3>更新 Messaging API 權杖</h3><p class="sub">在 LINE Developers → Messaging API → Channel access token（長期）按 Issue 後複製貼上。為了安全，已存的權杖不會顯示。</p>
  <label for="k-tok">頻道存取權杖</label><input id="k-tok" type="password" autocomplete="off" placeholder="貼上新的權杖">
  <button class="btn wide" data-a="saveKeys" data-v="line">儲存權杖</button></div>
@@ -974,6 +979,7 @@ const ACT={
  issueSend:async el=>{const text=$('is-text').value.trim();if(!text){toast('請描述問題');return;}el.disabled=true;const r=await call('adminIssue',{type:$('is-type').value,text:text+'\n\n（畫面：'+navTitle().join(' / ')+'）'});el.disabled=false;if(r.ok){toast('已送出，謝謝！');reload(true);}else toast(r.error);},
  issueDone:async el=>{const r=await call('adminIssueDone',{time:el.dataset.t,text:el.dataset.x});if(r.ok)reload(true);else toast(r.error);},
  checkout:el=>openCheckout(el.dataset.id),impOpen,impGo:el=>impGo(el),custCsv,
+ saveFollow:()=>saveRules({'加好友歡迎':$('fw-on').checked,'加好友歡迎訊息':$('fw-msg').value}),
  saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
  clrEnd:()=>{$('rh-endd').value='';},
  segAdd:el=>{const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{},k=el.dataset.v;(W[k]=W[k]||[]).push(W[k].length?['15:00','20:00']:[D.rules['可預約開始']||'11:00',D.rules['可預約結束']||'20:00']);render();},

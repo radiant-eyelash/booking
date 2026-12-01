@@ -222,7 +222,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-12-02a';
+const VER='2026-12-02b';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -406,6 +406,7 @@ function mineView(){
  let h='';
  if(S.medit){
   const e=S.mf;
+  h+=QS.get('bind')==='1'&&!m.registered?`<div class="card" style="background:#fbf3e3"><b>🌿 完成會員綁定</b><p class="sub" style="margin:4px 0 0">填寫姓名和手機後按「儲存」，就能查看儲值金、點數和會員等級，到期前也會收到提醒。</p></div>`:'';
   h+=`<div class="card"><b>修改我的資料</b><p class="sub" style="margin:4px 0 0">資料只給店家預約聯絡使用。</p>
   <label for="m-name">姓名 <em>*</em></label><input id="m-name" data-mf="name" value="${esc(e.name)}" autocomplete="name">
   <label for="m-phone">手機號碼</label>${m.phone?`<input id="m-phone" value="${esc(maskPhone(m.phone))}" disabled><p class="sub" style="margin:4px 0 0">手機是店家認得你的識別碼，無法在這裡修改；要更換請直接聯繫店家。</p>`:`<input id="m-phone" data-mf="phone" type="tel" inputmode="numeric" value="${esc(e.phone)}" placeholder="0912345678">`}
