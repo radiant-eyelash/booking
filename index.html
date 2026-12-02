@@ -222,7 +222,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-12-02e';
+const VER='2026-12-02f';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -521,7 +521,7 @@ function payBlock(){
  let h='';
  const opts=[];if(canWallet())opts.push(['儲值金','儲值金支付']);if(p.card)opts.push(['信用卡','線上刷卡']);if(p.transfer)opts.push(['轉帳','銀行轉帳']);
  if(opts.length>1)h+=`<label>定金付款方式</label><div class="seg" style="flex-wrap:wrap">${opts.map(([k,t])=>`<button class="chip ${m===k?'on':''}" data-a="pm" data-v="${k}">${t}</button>`).join('')}</div>`;
- if(m==='儲值金')return h+`<p class="sub" style="margin-top:10px">💰 將從儲值金扣除定金 ${money(B.svc.deposit)}（目前餘額 ${money(S.mk.balance)}），送出後預約立即成立。</p>`;
+ if(m==='儲值金')return h+`<p class="sub" style="margin-top:10px">💰 將從儲值金扣除定金 ${money(B.svc.deposit)}（目前餘額 ${money(S.mk.balance)}），送出後預約立即成立。<br>預約日 7 天前取消，定金自動退回儲值金；7 天內取消則不退回。</p>`;
  if(m==='信用卡'){const ws=WALLET.filter(x=>(p.wallets||['CREDIT']).includes(x[0]));if(!ws.some(x=>x[0]===B.wallet))B.wallet=ws[0][0];
   return h+(ws.length>1?`<label>選擇付款方式</label><div class="seg" style="flex-wrap:wrap">${ws.map(([k,t])=>`<button class="chip ${B.wallet===k?'on':''}" data-a="wallet" data-v="${k}">${t}</button>`).join('')}</div>`:'')+`<p class="sub" style="margin-top:10px">按「送出預約」後會前往藍新金流的安全付款頁面，付款成功預約就會自動確認。</p>`;}
  return h+bankBox(cfg.deposit)+`<label for="f-last5">匯款後五碼（已匯款可先填，之後也能補填）</label><input id="f-last5" data-f="last5" inputmode="numeric" maxlength="5" value="${esc(f.last5)}" placeholder="例如：12345">`;

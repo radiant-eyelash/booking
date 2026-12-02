@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02e';                         // 這版後台需要的後端版本
+const NEED='2026-12-02f';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -442,8 +442,9 @@ async function saveEditBk(el,force){
 }
 async function setStatus(id,s){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;
- if(s==='已取消'&&!confirm(`確定取消 ${b.name} ${nice(b.date)} ${b.start} 的預約？${b.line===undefined?'':''}`))return;
- const r=await call('adminStatus',{id,status:s});if(r.ok){b.status=s;toast('已更新為「'+s+'」');render();}else toast(r.error);
+ let w='';if(s==='已取消'&&b.payMethod==='儲值金'&&b.deposit>0){const dd=daysBetween(D.today,b.date);w=dd>=7?`\n\n💰 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約還有 ${dd} 天，取消後會自動退回儲值金。`:`\n\n⚠️ 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約只剩 ${dd} 天（少於 7 天），依規定定金不退回。`;}
+ if(s==='已取消'&&!confirm(`確定取消 ${b.name} ${nice(b.date)} ${b.start} 的預約？${w}`))return;
+ const r=await call('adminStatus',{id,status:s});if(r.ok){b.status=s;toast(r.refund?(r.refund.amount?`已取消，定金 ${money(r.refund.amount)} 已退回儲值金`:`已取消，定金 ${money(r.refund.kept)} 不退回`):'已更新為「'+s+'」');if(r.refund)reload(true);else render();}else toast(r.error);
 }
 
 /* ---- 推廣中心 ---- */
