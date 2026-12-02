@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02i';                         // 這版後台需要的後端版本
+const NEED='2026-12-02j';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -588,10 +588,17 @@ function custCsv(){const MKd=D.mk||{bal:{},pts:{},lv:{}};const rows=[['姓名','
  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='顧客名單.csv';a.click();}
 
 /* ---- 服務項目 ---- */
+function catList(){let saved=[];try{saved=JSON.parse((D.rules||{})['服務分類']||'[]');}catch(e){}const out=saved.slice();D.services.forEach(s=>{if(!out.includes(s.cat))out.push(s.cat);});return out;}
+async function saveCats(list,msg){const r=await call('adminSaveRules',{rules:{'服務分類':list}});if(r.ok){D.rules['服務分類']=JSON.stringify(list);if(msg)toast(msg);render();}else toast(r.error);return r.ok;}
+function catCard(cats){return `<div class="card"><h3>服務分類 <small>${cats.length} 個</small></h3>
+ ${cats.map((c,i)=>`<div class="item"><div class="hd"><span class="t">${esc(c)}</span><span class="sub">${D.services.filter(s=>s.cat===c).length} 項</span><span class="sp"></span>
+ <button class="btn sm ghost" data-a="catMove" data-i="${i}" data-v="-1" aria-label="往上">↑</button><button class="btn sm ghost" data-a="catMove" data-i="${i}" data-v="1" aria-label="往下">↓</button>
+ <button class="btn sm ghost" data-a="catRen" data-i="${i}">修改名稱</button><button class="btn sm bad" data-a="catDel" data-i="${i}">刪除</button></div></div>`).join('')}
+ <button class="btn ghost wide" data-a="catAdd">＋ 新增分類</button><p class="sub">分類的順序就是客人看到的順序。改名稱會一起更新分類裡的所有項目；有項目的分類要先把項目移到別的分類才能刪除。</p></div>`;}
 VIEW.items=()=>{
- const cats=[];D.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
- return `<div class="row" style="margin-bottom:12px"><span class="sub" style="flex:1">點項目可以修改內容、價格和照片；改完記得按「儲存全部」。</span><button class="btn sm ghost" data-a="depAll">定金統一設定</button><button class="btn sm ghost" data-a="itemNew" data-k="svc">＋ 新增服務</button><button class="btn sm" data-a="itemsSave">儲存全部</button></div>
- ${cats.map(c=>`<div class="card"><h3>${esc(c)} <small>${D.services.filter(s=>s.cat===c).length} 項</small></h3>${D.services.map((s,i)=>s.cat!==c?'':`<div class="item"><div class="hd">${s.img?`<img src="${esc(s.img)}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover">`:''}<span class="t" data-a="itemEdit" data-k="svc" data-i="${i}" style="cursor:pointer">${esc(s.name)}</span>${s.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(s.price)}${s.member?'・會員 '+money(s.member):''}・${s.dur}分・定金 ${money(s.deposit)}</span></div>
+ const cats=catList();
+ return catCard(cats)+`<div class="row" style="margin-bottom:12px"><span class="sub" style="flex:1">點項目可以修改內容、價格和照片；改完記得按「儲存全部」。</span><button class="btn sm ghost" data-a="depAll">定金統一設定</button><button class="btn sm ghost" data-a="itemNew" data-k="svc">＋ 新增服務</button><button class="btn sm" data-a="itemsSave">儲存全部</button></div>
+ ${cats.map(c=>`<div class="card"><h3>${esc(c)} <small>${D.services.filter(s=>s.cat===c).length} 項</small><span style="flex:1"></span><button class="btn sm ghost" data-a="itemNew" data-k="svc" data-c="${esc(c)}">＋ 在這個分類新增</button></h3>${D.services.some(s=>s.cat===c)?'':'<p class="sub">這個分類還沒有項目</p>'}${D.services.map((s,i)=>s.cat!==c?'':`<div class="item"><div class="hd">${s.img?`<img src="${esc(s.img)}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover">`:''}<span class="t" data-a="itemEdit" data-k="svc" data-i="${i}" style="cursor:pointer">${esc(s.name)}</span>${s.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(s.price)}${s.member?'・會員 '+money(s.member):''}・${s.dur}分・定金 ${money(s.deposit)}</span></div>
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="itemEdit" data-k="svc" data-i="${i}">修改</button><button class="btn sm ghost" data-a="photos" data-i="${i}">照片</button><button class="btn sm ghost" data-a="itemMove" data-k="svc" data-i="${i}" data-v="-1" aria-label="往上">↑</button><button class="btn sm ghost" data-a="itemMove" data-k="svc" data-i="${i}" data-v="1" aria-label="往下">↓</button><button class="btn sm ghost" data-a="itemOn" data-k="svc" data-i="${i}">${s.on?'下架':'上架'}</button></div></div>`).join('')}</div>`).join('')}
  <div class="card"><h3>加購項目</h3>${D.addons.map((a,i)=>`<div class="item"><div class="hd"><span class="t">${esc(a.name)}</span>${a.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(a.price)}${a.member?'・會員 '+money(a.member):''}${a.dur?'・加 '+a.dur+'分':''}</span></div>
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="itemEdit" data-k="add" data-i="${i}">修改</button><button class="btn sm ghost" data-a="itemMove" data-k="add" data-i="${i}" data-v="-1">↑</button><button class="btn sm ghost" data-a="itemMove" data-k="add" data-i="${i}" data-v="1">↓</button><button class="btn sm ghost" data-a="itemOn" data-k="add" data-i="${i}">${a.on?'下架':'上架'}</button></div></div>`).join('')}
@@ -599,8 +606,8 @@ VIEW.items=()=>{
  <button class="btn wide" data-a="itemsSave">儲存全部</button>`;
 };
 function itemEdit(k,i){
- const L=k==='svc'?D.services:D.addons,x=L[i];U.edit={k,i};const cats=[...new Set(D.services.map(s=>s.cat))];
- openModal(k==='svc'?'服務項目':'加購項目',`${k==='add'?`<label for="it-acat">只配合這個分類的服務（留空 = 全部）</label><input id="it-acat" list="catlist" value="${esc(x.cat||'')}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}${k==='svc'?`<label for="it-cat">分類</label><input id="it-cat" list="catlist" value="${esc(x.cat)}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}
+ const L=k==='svc'?D.services:D.addons,x=L[i];U.edit={k,i};const cats=catList();
+ openModal(k==='svc'?'服務項目':'加購項目',`${k==='add'?`<label for="it-acat">只配合這個分類的服務（留空 = 全部）</label><input id="it-acat" list="catlist" value="${esc(x.cat||'')}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}${k==='svc'?`<label for="it-cat">分類</label><select id="it-cat">${cats.map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
  <label for="it-name">名稱 <em>*</em></label><input id="it-name" value="${esc(x.name)}">
  <label for="it-desc">說明</label><textarea id="it-desc">${esc(x.desc)}</textarea>
  <div class="grid g2"><div><label for="it-price">價格</label><input id="it-price" type="number" min="0" value="${x.price}"></div><div><label for="it-member">會員價（0 = 不顯示）</label><input id="it-member" type="number" min="0" value="${x.member}"></div></div>
@@ -780,14 +787,15 @@ function walletExpiryCard(m){const W=m.wallet||{days:365,remind:60,auto:false,ms
 function openCheckout(id){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;const m=MK(),p=b.phone,lv=lvDisc(p),tk=m.tickets.filter(t=>t.phone===p&&t.state==='可用');
  const dep=b.status==='已確認'&&b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:0;U.edit={b,dep};
- const sv=D.services.find(x=>x.name===b.service),vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
+ const sv=D.services.find(x=>x.name===b.service);U.coBase={svc:sv?(((m.bal[p]||0)>0&&sv.member>0)?sv.member:sv.price):null};const vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
  openModal('結帳',`<p class="sub">${esc(b.name)}・${esc(b.phone)}・${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p><p class="sub">${mkLine(p)||'一般會員'}</p>
  <div class="grid g2"><div><label for="co-price">金額${basePrice<b.price?'（有儲值金，已套用會員價）':''}</label><input id="co-price" data-co type="number" min="0" value="${basePrice}"></div><div><label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="${Math.round(basePrice*(100-lv.disc)/100)}"></div></div>
  ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
  ${m.points.on!==false&&(m.pts[p]||0)>0?`<label for="co-pt">使用點數（有 ${m.pts[p]} 點，1 點 = ${money(m.points.value)}）</label><input id="co-pt" data-co type="number" min="0" max="${m.pts[p]}" value="0">`:''}
  ${(m.bal[p]||0)>0?`<label for="co-w">使用儲值金（餘額 ${money(m.bal[p])}）</label><input id="co-w" data-co type="number" min="0" max="${m.bal[p]}" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>`:''}
+ ${D.addons.filter(a=>a.on).length?`<label>加購項目</label><div style="border:1px solid var(--line);border-radius:12px;padding:2px 10px;background:#fff">${D.addons.filter(a=>a.on).map(a=>`<label class="check" style="margin:8px 0"><input type="checkbox" data-coadd="${esc(a.name)}" data-p="${vip&&a.member>0?a.member:a.price}" ${(b.addons||'').split('、').includes(a.name)?'checked':''}> ${esc(a.name)}（${money(vip&&a.member>0?a.member:a.price)}）</label>`).join('')}</div>`:''}
  <label for="co-m">現場付款方式</label><select id="co-m"><option>現金</option><option>刷卡</option><option>轉帳</option><option>LINE Pay</option><option>其他</option></select>
- <label for="co-n">備註</label><input id="co-n">
+ <label for="co-n">店內備註（只有店家看得到，客人看不到）</label><input id="co-n">
  ${D.rules&&D.rules['結帳簽名']==='是'?`<label>顧客簽名（可不簽）</label><canvas id="sig" class="sigpad"></canvas><button class="btn sm ghost" data-a="sigClr">清除簽名</button>`:''}
  <div class="card" style="margin-top:14px;background:var(--soft)" id="co-sum"></div><div id="co-err" class="err"></div>`,
  `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="coGo">確認結帳</button></div>`);coCalc();sigInit();}
@@ -806,7 +814,7 @@ function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().p
  <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value,sign:sigData()});
+ const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:document.querySelector('[data-coadd]')?[...document.querySelectorAll('[data-coadd]:checked')].map(x=>x.dataset.coadd):undefined});
  if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
 
 /* ---- LINE 設定 ---- */
@@ -1012,7 +1020,7 @@ const ACT={
  churnList:()=>{U.cf='churn';go('cust');},
  custOpen:el=>custOpen(el.dataset.v),custSave:el=>custSave(el),
  itemEdit:el=>itemEdit(el.dataset.k,+el.dataset.i),itemOk,
- itemNew:el=>{const k=el.dataset.k;if(k==='svc')D.services.push({id:'',cat:(D.services[0]||{}).cat||'其他',name:'新項目',desc:'',price:0,member:0,dur:60,deposit:0,on:false,img:''});else D.addons.push({id:'',name:'新加購',desc:'',price:0,member:0,dur:0,on:false});itemEdit(k,(k==='svc'?D.services:D.addons).length-1);},
+ itemNew:el=>{const k=el.dataset.k;if(k==='svc')D.services.push({id:'',cat:el.dataset.c||catList()[0]||'其他',name:'新項目',desc:'',price:0,member:0,dur:60,deposit:0,on:false,img:''});else D.addons.push({id:'',name:'新加購',desc:'',price:0,member:0,dur:0,on:false});itemEdit(k,(k==='svc'?D.services:D.addons).length-1);},
  itemDel:()=>{const {k,i}=U.edit,L=k==='svc'?D.services:D.addons;if(!confirm('確定刪除「'+L[i].name+'」？按「儲存全部」後才會生效。'))return;L.splice(i,1);closeModal();U.dirty=true;render();},
  itemMove:el=>{const L=el.dataset.k==='svc'?D.services:D.addons,i=+el.dataset.i,j=i+(+el.dataset.v);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];U.dirty=true;render();},
  itemOn:el=>{const L=el.dataset.k==='svc'?D.services:D.addons,x=L[+el.dataset.i];x.on=!x.on;U.dirty=true;render();toast('記得按「儲存全部」');},
@@ -1048,6 +1056,11 @@ const ACT={
  issueSend:async el=>{const text=$('is-text').value.trim();if(!text){toast('請描述問題');return;}el.disabled=true;const r=await call('adminIssue',{type:$('is-type').value,text:text+'\n\n（畫面：'+navTitle().join(' / ')+'）'});el.disabled=false;if(r.ok){toast('已送出，謝謝！');reload(true);}else toast(r.error);},
  issueDone:async el=>{const r=await call('adminIssueDone',{time:el.dataset.t,text:el.dataset.x});if(r.ok)reload(true);else toast(r.error);},
  checkout:el=>openCheckout(el.dataset.id),impOpen,impGo:el=>impGo(el),custCsv,
+ catAdd:async()=>{const n=(prompt('新分類的名稱')||'').trim();if(!n)return;const L=catList();if(L.includes(n)){toast('已經有這個分類');return;}L.push(n);await saveCats(L,'已新增分類');},
+ catRen:async el=>{const L=catList(),i=+el.dataset.i,old=L[i],n=(prompt('分類的新名稱',old)||'').trim();if(!n||n===old)return;if(L.includes(n)){toast('已經有這個分類');return;}
+  L[i]=n;D.services.forEach(x=>{if(x.cat===old)x.cat=n;});D.addons.forEach(x=>{if(x.cat===old)x.cat=n;});const r=await call('adminSaveItems',{services:D.services,addons:D.addons});if(!r.ok){toast(r.error);return;}await saveCats(L,'已改名');},
+ catDel:async el=>{const L=catList(),i=+el.dataset.i,c=L[i];if(D.services.some(x=>x.cat===c)){toast('請先把「'+c+'」裡的項目移到其他分類');return;}if(!confirm('刪除分類「'+c+'」？'))return;L.splice(i,1);await saveCats(L,'已刪除');},
+ catMove:async el=>{const L=catList(),i=+el.dataset.i,j=i+(+el.dataset.v);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];await saveCats(L);},
  saveNewTpl:()=>{MK().newTpl=$('tp-new').value;saveMk('已儲存');},
  depAll:()=>{const v=Math.max(0,+prompt('所有服務項目的定金統一設為多少元？（價格低於這個數字的項目，定金會設為 0）','800')||0);if(!v&&v!==0)return;D.services.forEach(x=>{x.deposit=x.price>=v?v:0;});U.dirty=true;render();toast('已套用，記得按「儲存全部」');},
  saveMsgs:async()=>{const m={};document.querySelectorAll('[data-msg]').forEach(t=>m[t.dataset.msg]=t.value.trim()||D.msgDefault[t.dataset.msg]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);},
@@ -1092,6 +1105,7 @@ document.addEventListener('change',async e=>{
  if(t.id==='rc-mail'){$('rc-mreq').disabled=!t.checked;if(!t.checked)$('rc-mreq').checked=false;return;}
  if(t.dataset.seg){const[k,j,x]=t.dataset.seg.split(':');D.rules['每日營業時段'][k][+j][+x]=t.value;return;}
  if(t.dataset.wv==='auto'){MK().wallet.auto=t.value==='1';return;}
+ if(t.dataset.coadd!==undefined){if(U.coBase&&U.coBase.svc!=null){const sum=U.coBase.svc+[...document.querySelectorAll('[data-coadd]:checked')].reduce((s,x)=>s+(+x.dataset.p||0),0);$('co-price').value=sum;const lv=lvDisc(U.edit.b.phone);$('co-disc').value=Math.round(sum*(100-lv.disc)/100);}coCalc();return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.pc&&t.type==='checkbox'){MK().points[t.dataset.pc]=t.checked;return;}
  if(t.dataset.k&&t.tagName==='SELECT'){U[t.dataset.k]=t.value;render();return;}

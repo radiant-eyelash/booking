@@ -225,7 +225,7 @@ let OVR=false;
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.api||'')&&o.api!==CONFIG.API_URL){OVR=true;CONFIG.API_URL=o.api;CONFIG.LIFF_ID=/^[\w]+-[\w]+$/.test(o.liff||'')?o.liff:'';try{sessionStorage.setItem('lash-shop',JSON.stringify(o));}catch(e){}}})();
 const DEMO=!CONFIG.API_URL;
-const VER='2026-12-02g';
+const VER='2026-12-02j';
 const WALLET=[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']];
 const ADMIN=location.hash==='#admin';
 const app=document.getElementById('app'),modal=document.getElementById('modal');
@@ -389,7 +389,7 @@ let FOLD=(()=>{try{return JSON.parse(localStorage.getItem('lash-fold')||'{}');}c
 function svcView(){
  let h=`<div class="notice">${esc(cfg.notice||'')}</div>${linksRow()}${lineBookBar()}`;
  if(webOk()&&cfg.deposit&&cfg.deposit.hours)h+=`<p class="cat" style="margin-top:0">預約需支付定金，超過${cfg.deposit.hours}小時未付款系統自動取消。</p>`;
- const cats=[];cfg.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
+ const cats=(cfg.cats||[]).filter(c=>cfg.services.some(s=>s.cat===c));cfg.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
  const uz=+(localStorage.getItem('lash-uz')||1);
  h+=`<div class="tools"><span class="sub" style="margin-right:auto">文字大小</span>${[[0.9,'小'],[1,'中'],[1.15,'大'],[1.3,'特大']].map(([v,t])=>`<button class="${Math.abs(uz-v)<.01?'on':''}" data-a="uz" data-v="${v}">${t}</button>`).join('')}<button data-a="foldAll" data-v="${cats.every(c=>FOLD[c])?'0':'1'}">${cats.every(c=>FOLD[c])?'全部展開':'全部收合'}</button></div>`;
  for(const c of cats){const list=cfg.services.filter(s=>s.cat===c),closed=!!FOLD[c];
