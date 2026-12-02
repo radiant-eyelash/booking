@@ -162,10 +162,10 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02d';                         // 這版後台需要的後端版本
+const NEED='2026-12-02e';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
-const WD='日一二三四五六',STATUS=['待付訂金','待確認','已確認','已完成','已取消'];
+const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
 const FONTS=[['Noto Sans TC','思源黑體（預設，俐落好讀）'],['Noto Serif TC','思源宋體（典雅）'],['LXGW WenKai TC','霞鶩文楷（手寫楷書感）'],['Iansui','芫荽（溫柔手寫）'],['Huninn','粉圓（圓潤可愛）'],['Chiron Sung HK','昭源宋體（細緻宋體）'],['Chiron Hei HK','昭源黑體（現代黑體）']];
 const SIZES=['小','標準','大','特大'];
 
@@ -310,7 +310,7 @@ function liffUrl(){return (D&&D.other&&D.other.liff)||'';}
 /* ---- 預約卡片 ---- */
 function bkCard(b,showDate){
  const acts=[];
- if(b.status==='待付訂金')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">已收到訂金</button>`);
+ if(b.status==='待付定金')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">已收到定金</button>`);
  if(b.status==='待確認')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">確認預約</button>`);
  if(b.status==='已確認')acts.push(`<button class="btn sm" data-a="checkout" data-id="${esc(b.id)}">結帳</button><button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已完成">直接完成</button>`);
  if(b.status!=='已取消'&&b.status!=='已完成')acts.push(`<button class="btn sm bad" data-a="st" data-id="${esc(b.id)}" data-v="已取消">取消</button>`);
@@ -320,7 +320,7 @@ function bkCard(b,showDate){
  return `<div class="item bk" style="${b.staff&&D.staff.length?`border-left:4px solid ${staffColor(b.staff)}`:''}"><div class="tm">${showDate?`<small>${esc(nice(b.date))}</small>`:''}<b>${esc(b.start)}</b><small>– ${esc(b.end)}</small></div><div>
  <div class="hd"><span class="t">${esc(b.name)}</span>${stTag(b.status)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
  <p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p>
- <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・訂金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source?'・'+esc(b.source):''}</p>
+ <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source?'・'+esc(b.source):''}</p>
  ${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}${b.bill?`<p class="sub">🧾 ${esc(b.bill)}</p>`:''}<div class="row" style="margin-top:8px">${acts.join('')}</div></div></div>`;
 }
 
@@ -328,7 +328,7 @@ function bkCard(b,showDate){
 VIEW.dash=()=>{
  const t=D.today,ym=t.slice(0,7),bk=D.bookings,live=bk.filter(b=>b.status!=='已取消');
  const today=live.filter(b=>b.date===t).sort((a,b)=>a.start.localeCompare(b.start));
- const pend=bk.filter(b=>b.status==='待付訂金'||b.status==='待確認').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+ const pend=bk.filter(b=>b.status==='待付定金'||b.status==='待確認').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
  const doneM=bk.filter(b=>b.status==='已完成'&&b.date.slice(0,7)===ym),rev=doneM.reduce((s,b)=>s+b.price,0);
  const futureM=live.filter(b=>b.date.slice(0,7)===ym&&b.date>=t&&b.status!=='已完成').reduce((s,b)=>s+b.price,0);
  const newC=live.filter(b=>b.first==='是'&&b.date.slice(0,7)===ym).length;
@@ -342,7 +342,7 @@ VIEW.dash=()=>{
  return `${warn.map(w=>`<div class="alert"><span class="sp">${esc(w[0])}</span><button class="btn sm ghost" data-a="go" data-v="${w[1]}" data-s="${w[2]}">去設定</button></div>`).join('')}
  <div class="grid g4" style="margin-bottom:14px">
   <div class="kpi"><small>今日預約</small><b>${today.length}</b><span>${today.filter(b=>b.status==='已完成').length} 筆已完成</span></div>
-  <div class="kpi"><small>待付訂金</small><b>${pend.length}</b><span>記得確認入帳</span></div>
+  <div class="kpi"><small>待付定金</small><b>${pend.length}</b><span>記得確認入帳</span></div>
   <div class="kpi"><small>本月營收（已完成）</small><b>${money(rev)}</b><span>還有 ${money(futureM)} 待服務</span></div>
   <div class="kpi"><small>本月新客</small><b>${newC}</b><span>第一次來的客人</span></div>
  </div>
@@ -350,7 +350,7 @@ VIEW.dash=()=>{
   <div class="card"><h3>今天的預約 <small>${esc(nice(t))}</small></h3>${today.length?today.map(b=>bkCard(b)).join(''):'<p class="empty">今天沒有預約，好好休息 🌿</p>'}</div>
   <div>
    <div class="card"><h3>未來七天</h3><div class="vb">${days.map((x,i)=>`<div class="${i?'':'today'}"><span>${x.n||''}</span><i style="height:${x.open?Math.max(4,Math.round(x.n/mx*90)):3}%;${x.open?'':'background:#ddd3c3'}"></i><span>${i?WD[wday(x.ds)]:'今'}</span></div>`).join('')}</div></div>
-   <div class="card"><h3>待確認／待付訂金</h3>${pend.length?pend.slice(0,6).map(b=>bkCard(b,true)).join(''):'<p class="sub">目前沒有等待付訂金的預約。</p>'}${pend.length>6?`<button class="btn ghost wide" data-a="go" data-v="bk" data-s="list">查看全部</button>`:''}</div>
+   <div class="card"><h3>待確認／待付定金</h3>${pend.length?pend.slice(0,6).map(b=>bkCard(b,true)).join(''):'<p class="sub">目前沒有等待付定金的預約。</p>'}${pend.length>6?`<button class="btn ghost wide" data-a="go" data-v="bk" data-s="list">查看全部</button>`:''}</div>
   </div>
  </div>`;
 };
@@ -405,7 +405,7 @@ function openNewBk(day){
  ${D.staff.length?`<label for="nb-staff">服務人員</label><select id="nb-staff">${staffOpts('')}</select>`:''}
  <div class="grid g2"><div><label for="nb-name">客人姓名 <em>*</em></label><input id="nb-name"></div><div><label for="nb-phone">手機 <em>*</em></label><input id="nb-phone" type="tel" inputmode="numeric" placeholder="0912345678"></div></div>
  <label for="nb-note">備註</label><textarea id="nb-note"></textarea>
- <label for="nb-st">狀態</label><select id="nb-st"><option value="已確認">已確認（已收訂金或現場付款）</option><option value="待付訂金">待付訂金</option></select>
+ <label for="nb-st">狀態</label><select id="nb-st"><option value="已確認">已確認（已收定金或現場付款）</option><option value="待付定金">待付定金</option></select>
  <p class="sub">後台新增的預約不受營業時段限制，也不會傳 LINE 給客人。</p><div id="nb-err" class="err"></div>`,
  `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="saveNewBk">建立預約</button></div>`);
 }
@@ -549,8 +549,8 @@ function custCsv(){const MKd=D.mk||{bal:{},pts:{},lv:{}};const rows=[['姓名','
 /* ---- 服務項目 ---- */
 VIEW.items=()=>{
  const cats=[];D.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
- return `<div class="row" style="margin-bottom:12px"><span class="sub" style="flex:1">點項目可以修改內容、價格和照片；改完記得按「儲存全部」。</span><button class="btn sm ghost" data-a="itemNew" data-k="svc">＋ 新增服務</button><button class="btn sm" data-a="itemsSave">儲存全部</button></div>
- ${cats.map(c=>`<div class="card"><h3>${esc(c)} <small>${D.services.filter(s=>s.cat===c).length} 項</small></h3>${D.services.map((s,i)=>s.cat!==c?'':`<div class="item"><div class="hd">${s.img?`<img src="${esc(s.img)}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover">`:''}<span class="t" data-a="itemEdit" data-k="svc" data-i="${i}" style="cursor:pointer">${esc(s.name)}</span>${s.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(s.price)}${s.member?'・會員 '+money(s.member):''}・${s.dur}分・訂金 ${money(s.deposit)}</span></div>
+ return `<div class="row" style="margin-bottom:12px"><span class="sub" style="flex:1">點項目可以修改內容、價格和照片；改完記得按「儲存全部」。</span><button class="btn sm ghost" data-a="depAll">定金統一設定</button><button class="btn sm ghost" data-a="itemNew" data-k="svc">＋ 新增服務</button><button class="btn sm" data-a="itemsSave">儲存全部</button></div>
+ ${cats.map(c=>`<div class="card"><h3>${esc(c)} <small>${D.services.filter(s=>s.cat===c).length} 項</small></h3>${D.services.map((s,i)=>s.cat!==c?'':`<div class="item"><div class="hd">${s.img?`<img src="${esc(s.img)}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover">`:''}<span class="t" data-a="itemEdit" data-k="svc" data-i="${i}" style="cursor:pointer">${esc(s.name)}</span>${s.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(s.price)}${s.member?'・會員 '+money(s.member):''}・${s.dur}分・定金 ${money(s.deposit)}</span></div>
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="itemEdit" data-k="svc" data-i="${i}">修改</button><button class="btn sm ghost" data-a="photos" data-i="${i}">照片</button><button class="btn sm ghost" data-a="itemMove" data-k="svc" data-i="${i}" data-v="-1" aria-label="往上">↑</button><button class="btn sm ghost" data-a="itemMove" data-k="svc" data-i="${i}" data-v="1" aria-label="往下">↓</button><button class="btn sm ghost" data-a="itemOn" data-k="svc" data-i="${i}">${s.on?'下架':'上架'}</button></div></div>`).join('')}</div>`).join('')}
  <div class="card"><h3>加購項目</h3>${D.addons.map((a,i)=>`<div class="item"><div class="hd"><span class="t">${esc(a.name)}</span>${a.on?'':'<span class="tag">已下架</span>'}<span class="sp"></span><span class="sub">${money(a.price)}${a.member?'・會員 '+money(a.member):''}${a.dur?'・加 '+a.dur+'分':''}</span></div>
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="itemEdit" data-k="add" data-i="${i}">修改</button><button class="btn sm ghost" data-a="itemMove" data-k="add" data-i="${i}" data-v="-1">↑</button><button class="btn sm ghost" data-a="itemMove" data-k="add" data-i="${i}" data-v="1">↓</button><button class="btn sm ghost" data-a="itemOn" data-k="add" data-i="${i}">${a.on?'下架':'上架'}</button></div></div>`).join('')}
@@ -563,7 +563,7 @@ function itemEdit(k,i){
  <label for="it-name">名稱 <em>*</em></label><input id="it-name" value="${esc(x.name)}">
  <label for="it-desc">說明</label><textarea id="it-desc">${esc(x.desc)}</textarea>
  <div class="grid g2"><div><label for="it-price">價格</label><input id="it-price" type="number" min="0" value="${x.price}"></div><div><label for="it-member">會員價（0 = 不顯示）</label><input id="it-member" type="number" min="0" value="${x.member}"></div></div>
- <div class="grid g2"><div><label for="it-dur">${k==='svc'?'服務時間（分鐘）':'多佔用時間（分鐘）'}</label><input id="it-dur" type="number" min="0" step="15" value="${x.dur}"></div>${k==='svc'?`<div><label for="it-dep">訂金（0 = 不用訂金）</label><input id="it-dep" type="number" min="0" value="${x.deposit}"></div>`:''}</div>
+ <div class="grid g2"><div><label for="it-dur">${k==='svc'?'服務時間（分鐘）':'多佔用時間（分鐘）'}</label><input id="it-dur" type="number" min="0" step="15" value="${x.dur}"></div>${k==='svc'?`<div><label for="it-dep">定金（0 = 不用定金）</label><input id="it-dep" type="number" min="0" value="${x.deposit}"></div>`:''}</div>
  <label class="check"><input id="it-on" type="checkbox" ${x.on?'checked':''}> 上架（客人看得到）</label>`,
  `<div class="row"><button class="btn bad" data-a="itemDel">刪除</button><span style="flex:1"></span><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="itemOk">確定</button></div>`);
 }
@@ -667,7 +667,7 @@ function mkBox(p){
  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="quick" data-k="wallet" data-v="${esc(p)}">儲值</button><button class="btn sm ghost" data-a="quick" data-k="points" data-v="${esc(p)}">調整點數</button><button class="btn sm ghost" data-a="quick" data-k="ticket" data-v="${esc(p)}">發票券</button></div>`;
 }
 function notReady(){return D.mk&&D.mk.ready?'':`<div class="alert"><span class="sp">試算表還沒有「點數紀錄、儲值紀錄、票券」分頁，請到 Apps Script 執行一次 setup。</span></div>`;}
-async function saveMk(msg){const m=MK();const r=await call('adminSaveMk',{levels:m.levels,points:m.points,plans:m.plans,tpls:m.tpls,wallet:m.wallet});if(r.ok){toast(msg||'已儲存');reload(true);}else toast(r.error);}
+async function saveMk(msg){const m=MK();const r=await call('adminSaveMk',{levels:m.levels,points:m.points,plans:m.plans,tpls:m.tpls,wallet:m.wallet,newTpl:m.newTpl});if(r.ok){toast(msg||'已儲存');reload(true);}else toast(r.error);}
 
 VIEW.level=()=>{const m=MK(),cnt={};Object.values(m.lv).forEach(n=>cnt[n]=(cnt[n]||0)+1);const L=m.levels;
  return notReady()+`<div class="card"><h3>會員等級 <small>依「已完成」預約的累計消費和次數自動升級</small></h3>
@@ -685,24 +685,28 @@ VIEW.points=()=>{const m=MK(),pc=m.points,top=Object.keys(m.pts).filter(p=>m.pts
  <div class="card"><h3>手動加點／扣點</h3>${custOptions()}<div class="grid g3"><div><label for="pa-p">顧客手機</label><input id="pa-p" list="custlist" inputmode="numeric" placeholder="輸入手機或姓名挑選"></div><div><label for="pa-n">點數（扣點填負數）</label><input id="pa-n" type="number" placeholder="例如 50 或 -20"></div><div><label for="pa-r">原因</label><input id="pa-r" placeholder="例如：推薦朋友"></div></div><button class="btn wide" data-a="ptAdj">送出</button></div>
  <div class="grid g2"><div class="card"><h3>點數排行</h3>${top.length?top.map(p=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(nameBy(p))} <span class="sub">${esc(p)}</span></span><b>${m.pts[p]} 點</b></div>`).join(''):'<p class="sub">還沒有人有點數</p>'}</div>
  <div class="card"><h3>最近紀錄</h3>${m.ptLog.length?m.ptLog.slice(0,30).map(x=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(x.name||x.phone)}・${esc(x.why)} <span class="sub">${esc(x.time)}</span></span><b class="${x.n<0?'bad-t':'ok-t'}">${x.n>0?'+':''}${x.n}</b></div>`).join(''):'<p class="sub">還沒有紀錄</p>'}</div></div>`;};
+const pctTxt=p=>{const d=100-p;return `${d%10?d:d/10} 折（${p}%）`;};
 const nameBy=p=>(D.customers.find(c=>c.phone===p)||{}).name||p;
 
 VIEW.ticket=()=>{const m=MK();U.tf=U.tf||'可用';const list=m.tickets.filter(t=>U.tf==='全部'||t.state===U.tf);
  return notReady()+`<div class="card"><h3>票券範本 <small>折價券、生日禮、計次券（例如補睫 5 次）</small></h3>
- ${m.tpls.map((t,i)=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.type==='計次券'?'s3':'gold'}">${esc(t.type)}</span><span class="sub">${t.type==='計次券'?t.count+' 次'+(t.price?'・售價 '+money(t.price):''):'折 '+money(t.amount)}・${t.days?t.days+' 天內有效':'不限期限'}</span><span class="sp"></span><button class="btn sm ghost" data-a="tplEdit" data-i="${i}">修改</button></div></div>`).join('')}
- <button class="btn ghost" data-a="tplEdit" data-i="-1">＋ 新增範本</button></div>
+ ${m.tpls.map((t,i)=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.type==='計次券'?'s3':'gold'}">${esc(t.type)}</span><span class="sub">${t.type==='計次券'?t.count+' 次'+(t.price?'・售價 '+money(t.price):''):t.pct>0?pctTxt(t.pct):'折 '+money(t.amount)}・${t.days?t.days+' 天內有效':'不限期限'}</span><span class="sp"></span><button class="btn sm ghost" data-a="tplEdit" data-i="${i}">修改</button></div></div>`).join('')}
+ <button class="btn ghost" data-a="tplEdit" data-i="-1">＋ 新增範本</button>
+ <label for="tp-new">新客綁定 LINE 時自動發放</label><div class="row"><select id="tp-new" style="flex:1"><option value="">不發放</option>${m.tpls.map(t=>`<option value="${esc(t.id)}" ${m.newTpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button class="btn sm" data-a="saveNewTpl">儲存</button></div>
+ <p class="sub">全新客人加好友並完成綁定（或在會員中心第一次填資料）時自動送出，每個手機號碼只送一次。</p></div>
  <div class="card"><h3>發放票券</h3>${custOptions()}<div class="grid g2"><div><label for="ti-t">票券</label><select id="ti-t">${m.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
  <div><label for="ti-to">發給</label><select id="ti-to" data-k="tto"><option value="one">單一顧客</option><option value="bday" ${U.tto==='bday'?'selected':''}>本月壽星</option><option value="line" ${U.tto==='line'?'selected':''}>已綁 LINE 的會員</option><option value="churn" ${U.tto==='churn'?'selected':''}>超過流失天數沒回來的客人</option><option value="all" ${U.tto==='all'?'selected':''}>全部顧客</option></select></div></div>
  ${!U.tto||U.tto==='one'?`<label for="ti-p">顧客手機</label><input id="ti-p" list="custlist" inputmode="numeric" value="${esc(U.tph||'')}">`:`<p class="sub">符合的顧客：${targets(U.tto).length} 位</p>`}
  <label for="ti-n">備註（選填）</label><input id="ti-n"><button class="btn wide" data-a="tkIssue">發放</button><p class="sub">發放後客人在 LINE 會員卡和會員中心看得到；結帳時可以直接選用。</p></div>
  <div class="card"><h3>已發出的票券</h3><div class="chips">${['可用','已用完','已過期','作廢','全部'].map(k=>`<button class="chip ${U.tf===k?'on':''}" data-a="set" data-k="tf" data-v="${k}">${k} ${k==='全部'?m.tickets.length:m.tickets.filter(t=>t.state===k).length}</button>`).join('')}</div>
- ${list.slice(0,150).map(t=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.state==='可用'?'s2':t.state==='作廢'?'s4':''}">${esc(t.state)}</span><span>${esc(t.owner||nameBy(t.phone))} <span class="sub">${esc(t.phone)}</span></span><span class="sp"></span><span class="sub">${t.type==='計次券'?`剩 ${t.left}/${t.total} 次`:'折 '+money(t.amount)}${t.expire?'・到 '+esc(t.expire):''}</span></div>
+ ${list.slice(0,150).map(t=>`<div class="item"><div class="hd"><span class="t">${esc(t.name)}</span><span class="tag ${t.state==='可用'?'s2':t.state==='作廢'?'s4':''}">${esc(t.state)}</span><span>${esc(t.owner||nameBy(t.phone))} <span class="sub">${esc(t.phone)}</span></span><span class="sp"></span><span class="sub">${t.type==='計次券'?`剩 ${t.left}/${t.total} 次`:t.pct>0?pctTxt(t.pct):'折 '+money(t.amount)}${t.expire?'・到 '+esc(t.expire):''}</span></div>
  <div class="row" style="margin-top:6px">${t.state==='可用'?`<button class="btn sm ghost" data-a="tkAct" data-op="use" data-v="${esc(t.id)}">核銷一次</button><button class="btn sm bad" data-a="tkAct" data-op="void" data-v="${esc(t.id)}">作廢</button>`:t.state==='作廢'?`<button class="btn sm ghost" data-a="tkAct" data-op="restore" data-v="${esc(t.id)}">恢復</button>`:''}${t.log?`<span class="sub" style="white-space:pre-line">${esc(t.log)}</span>`:''}</div></div>`).join('')||'<p class="sub">沒有票券</p>'}</div>`;};
 function targets(k){const t=D.today,N=D.other.churn||30,m=t.slice(5,7);return D.customers.filter(c=>k==='all'||(k==='bday'&&(c.birthday||'').slice(5,7)===m)||(k==='line'&&c.line)||(k==='churn'&&c.lastDone&&!c.next&&daysBetween(c.lastDone,t)>N)).map(c=>c.phone);}
 function tplEdit(i){const t=i>=0?MK().tpls[i]:{id:'',name:'',type:'折價券',amount:100,count:1,days:30,price:0};U.edit={i};
  openModal(i>=0?'修改票券範本':'新增票券範本',`<label for="tp-n">名稱</label><input id="tp-n" value="${esc(t.name)}" placeholder="例如：回訪折價 100 元">
  <label for="tp-t">類型</label><select id="tp-t"><option ${t.type==='折價券'?'selected':''}>折價券</option><option ${t.type==='計次券'?'selected':''}>計次券</option></select>
- <div class="grid g2"><div><label for="tp-a">折價金額（折價券用）</label><input id="tp-a" type="number" min="0" value="${t.amount}"></div><div><label for="tp-c">可用次數（計次券用）</label><input id="tp-c" type="number" min="1" value="${t.count}"></div>
+ <label for="tp-k">折價方式（折價券用）</label><select id="tp-k"><option value="amt" ${t.pct>0?'':'selected'}>折抵固定金額</option><option value="pct" ${t.pct>0?'selected':''}>打折（百分比）</option></select>
+ <div class="grid g2"><div><label for="tp-a">折抵金額，或折扣 %（例如 9 折填 10）</label><input id="tp-a" type="number" min="0" value="${t.pct>0?t.pct:t.amount}"></div><div><label for="tp-c">可用次數（計次券用）</label><input id="tp-c" type="number" min="1" value="${t.count}"></div>
  <div><label for="tp-d">有效天數（0 = 不限）</label><input id="tp-d" type="number" min="0" value="${t.days}"></div><div><label for="tp-p">售價（計次券參考用）</label><input id="tp-p" type="number" min="0" value="${t.price}"></div></div>`,
  `<div class="row">${i>=0?'<button class="btn bad" data-a="tplDel">刪除</button>':''}<span style="flex:1"></span><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="tplOk">確定並儲存</button></div>`);}
 
@@ -734,10 +738,11 @@ function walletExpiryCard(m){const W=m.wallet||{days:365,remind:60,auto:false,ms
 /* ---- 結帳 ---- */
 function openCheckout(id){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;const m=MK(),p=b.phone,lv=lvDisc(p),tk=m.tickets.filter(t=>t.phone===p&&t.state==='可用');
- const dep=b.status==='已確認'&&b.deposit>0&&/轉帳|信用卡/.test(b.payMethod)?b.deposit:0;U.edit={b,dep};
+ const dep=b.status==='已確認'&&b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:0;U.edit={b,dep};
+ const sv=D.services.find(x=>x.name===b.service),vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
  openModal('結帳',`<p class="sub">${esc(b.name)}・${esc(b.phone)}・${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p><p class="sub">${mkLine(p)||'一般會員'}</p>
- <div class="grid g2"><div><label for="co-price">金額</label><input id="co-price" data-co type="number" min="0" value="${b.price}"></div><div><label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="${Math.round(b.price*(100-lv.disc)/100)}"></div></div>
- ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
+ <div class="grid g2"><div><label for="co-price">金額${basePrice<b.price?'（有儲值金，已套用會員價）':''}</label><input id="co-price" data-co type="number" min="0" value="${basePrice}"></div><div><label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="${Math.round(basePrice*(100-lv.disc)/100)}"></div></div>
+ ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
  ${m.points.on!==false&&(m.pts[p]||0)>0?`<label for="co-pt">使用點數（有 ${m.pts[p]} 點，1 點 = ${money(m.points.value)}）</label><input id="co-pt" data-co type="number" min="0" max="${m.pts[p]}" value="0">`:''}
  ${(m.bal[p]||0)>0?`<label for="co-w">使用儲值金（餘額 ${money(m.bal[p])}）</label><input id="co-w" data-co type="number" min="0" max="${m.bal[p]}" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>`:''}
  <label for="co-m">現場付款方式</label><select id="co-m"><option>現金</option><option>刷卡</option><option>轉帳</option><option>LINE Pay</option><option>其他</option></select>
@@ -751,13 +756,13 @@ function sigInit(){const c=$('sig');if(!c)return;const r=c.getBoundingClientRect
  ['pointerup','pointerleave'].forEach(t=>c.addEventListener(t,()=>{on=false;}));}
 function sigData(){const c=$('sig');if(!c||!U.signed)return'';const o=document.createElement('canvas');o.width=400;o.height=160;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,160);x.drawImage(c,0,0,400,160);return o.toDataURL('image/jpeg',.6);}
 function coVals(){const g=id=>$(id)?Math.max(0,Math.round(+$(id).value||0)):0,m=MK(),sel=$('co-tk'),opt=sel&&sel.selectedOptions[0];
- const price=g('co-price'),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):Math.min(price-disc,+opt.dataset.amt);}
+ const price=g('co-price'),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):+opt.dataset.pct>0?Math.round((price-disc)*(+opt.dataset.pct)/100):Math.min(price-disc,+opt.dataset.amt);}
  if($('co-tvw'))$('co-tvw').style.display=opt&&opt.dataset.type==='計次券'?'':'none';
  const pts=Math.min(g('co-pt'),m.pts[U.edit.b.phone]||0),pm=Math.min(price-disc-tv,pts*(m.points.value||0)),net=price-disc-tv-pm,w=Math.min(net,g('co-w'),m.bal[U.edit.b.phone]||0),dep=Math.min(U.edit.dep,net),cash=Math.max(0,net-w-dep);
  return{price,disc,tv,pts,pm,net,w,dep,cash,ticket:opt&&opt.value||''};}
 function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().points.per||100;
  el.innerHTML=`<div class="hb" style="grid-template-columns:1fr auto"><span>金額</span><b>${money(v.price)}</b></div>${v.disc?`<div class="hb" style="grid-template-columns:1fr auto"><span>折扣</span><span>-${money(v.disc)}</span></div>`:''}${v.tv?`<div class="hb" style="grid-template-columns:1fr auto"><span>票券</span><span>-${money(v.tv)}</span></div>`:''}${v.pm?`<div class="hb" style="grid-template-columns:1fr auto"><span>點數 ${v.pts} 點</span><span>-${money(v.pm)}</span></div>`:''}
- <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付訂金</span><span>-${money(v.dep)}</span></div>`:''}
+ <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
  const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value,sign:sigData()});
@@ -831,8 +836,8 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
   <button class="btn wide" data-a="saveHours">儲存變更</button></div>`;}
  if(U.stab==='rules'){const all=yes(R['全部直接確認']),pay=D.services.filter(x=>x.on&&x.deposit>0).length;
   return tabs+top+`<div class="card"><h3>顧客預約之後會發生什麼</h3><p class="sub">依你目前的設定整理。</p>
-  <div class="item">顧客在預約頁或 LINE 預約（不用付訂金的服務）：<b>${all?'直接成立（已確認）':'先停在「待確認」，等你確認'}</b></div>
-  <div class="item">顧客預約要付訂金的服務（你有 ${pay} 個）：要在 ${D.deposit.hours} 小時內付訂金；付完自動確認，沒付會自動取消、名額釋出</div>
+  <div class="item">顧客在預約頁或 LINE 預約（不用付定金的服務）：<b>${all?'直接成立（已確認）':'先停在「待確認」，等你確認'}</b></div>
+  <div class="item">顧客預約要付定金的服務（你有 ${pay} 個）：要在 ${D.deposit.hours} 小時內付定金；付完自動確認，沒付會自動取消、名額釋出</div>
   <div class="item">你在後台建的預約：<b>${all||yes(R['後台直接確認'])?'直接成立（已確認）':'先停在「待確認」'}</b>（建單時也可以自己選狀態）</div></div>
   <div class="card"><h3>預約要不要直接確認</h3>${sw('rr-all',all,'所有預約直接確認（含顧客自己在網頁／LINE 送出的）','開啟後，預約一建立就是「已確認」，不必你再按確認。')}${sw('rr-adm',yes(R['後台直接確認']),'只有你在後台建的預約直接確認','代客建單直接是「已確認」；顧客自己送出的仍是「待確認」等你過目。'+(all?'（上面已開啟，這顆暫時沒有作用）':''))}</div>
   <div class="card"><h3>顧客要不要選服務人員</h3>${[['可選','可以選，也可以不指定','顧客可以挑一位，也可以選「不指定」，由系統依排班安排一位有空的。'],['必選','一定要選一位','顧客在 LINE、預約頁都必須選一位，沒選就無法送出。'],['系統','顧客不選，由系統安排','顧客只選服務、日期、時段；你在後台建單仍可指定。']].map(([v,t,sub])=>`<label class="sw"><input type="radio" name="rr-staff" value="${v}" ${R['選人員模式']===v?'checked':''}><span><b>${t}</b><small>${sub}</small></span></label>`).join('')}<p class="sub">需要兩位以上服務人員才會讓顧客選。</p></div>
@@ -862,8 +867,8 @@ VIEW.pay=()=>{const p=D.deposit,o=D.other;
  return `<div class="card"><h3>付款方式</h3><label class="check"><input id="py-tr" type="checkbox" ${o.transfer?'checked':''}> 銀行轉帳</label><label class="check"><input id="py-card" type="checkbox" ${o.card?'checked':''}> 線上付款（藍新金流）${D.cardReady?' <span class="tag s2">金鑰已設定</span>':' <span class="tag s4">金鑰未設定</span>'}</label>
  <label>線上付款可選的方式（要和藍新後台開通的一致）</label><div class="row">${[['CREDIT','信用卡'],['APPLEPAY','Apple Pay'],['ANDROIDPAY','Google Pay'],['SAMSUNGPAY','Samsung Pay']].map(([k,t])=>`<label class="check" style="margin:4px 14px 4px 0"><input type="checkbox" data-wallet="${k}" ${(o.wallets||['CREDIT','APPLEPAY','ANDROIDPAY','SAMSUNGPAY']).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
  <div class="card"><h3>匯款帳戶</h3><div class="grid g2"><div><label for="py-bank">銀行名稱</label><input id="py-bank" value="${esc(p.bank)}"></div><div><label for="py-code">銀行代碼</label><input id="py-code" inputmode="numeric" value="${esc(p.code)}"></div><div><label for="py-acc">帳號</label><input id="py-acc" inputmode="numeric" value="${esc(p.account)}"></div><div><label for="py-name">戶名</label><input id="py-name" value="${esc(p.name)}"></div></div></div>
- <div class="card"><h3>訂金規則</h3><label for="py-hours">幾小時內沒付訂金自動取消</label><input id="py-hours" type="number" min="1" value="${p.hours}"><label for="py-policy">訂金規定（客人預約時會看到）</label><textarea id="py-policy">${esc(p.policy)}</textarea>
- <label for="py-consent">同意書（留空 = 不需要勾選）</label><textarea id="py-consent">${esc(o.consent||'')}</textarea><p class="sub">每個項目的訂金金額在「服務項目」設定。</p></div>
+ <div class="card"><h3>定金規則</h3><label for="py-hours">幾小時內沒付定金自動取消</label><input id="py-hours" type="number" min="1" value="${p.hours}"><label for="py-policy">定金規定（客人預約時會看到）</label><textarea id="py-policy">${esc(p.policy)}</textarea>
+ <label for="py-consent">同意書（留空 = 不需要勾選）</label><textarea id="py-consent">${esc(o.consent||'')}</textarea><p class="sub">每個項目的定金金額在「服務項目」設定。</p></div>
  <button class="btn wide" data-a="savePay">儲存收款設定</button>
  <div class="card" style="margin-top:14px"><h3>藍新金流金鑰</h3><p class="sub">在藍新「商店管理 → 商店資料設定 → API 串接金鑰」可以找到。為了安全，已存的金鑰不會顯示；只填要更新的欄位。</p>
  <div class="grid g3"><div><label for="k-mid">商店代號</label><input id="k-mid" autocomplete="off"></div><div><label for="k-key">HashKey（32 碼）</label><input id="k-key" type="password" autocomplete="off"></div><div><label for="k-iv">HashIV（16 碼）</label><input id="k-iv" type="password" autocomplete="off"></div></div>
@@ -871,7 +876,7 @@ VIEW.pay=()=>{const p=D.deposit,o=D.other;
  <button class="btn wide" data-a="saveKeys" data-v="pay">儲存金鑰</button></div>`;};
 VIEW.noti=()=>`<div class="card"><h3>Email 通知（免費）</h3><p class="sub">有新預約、刷卡成功、客人填匯款後五碼、問題回報時會寄信到這裡。</p><label for="nt-mail">通知 Email</label><input id="nt-mail" type="email" value="${esc(D.other.email||'')}"><button class="btn wide" data-a="saveNoti">儲存</button></div>
  <div class="card"><h3>LINE 通知</h3><p>${D.owner?'✔ 已開啟':'未開啟'}</p><button class="btn ghost" data-a="go" data-v="line" data-s="lset">到 LINE 設定</button></div>
- <div class="card"><h3>給客人的自動通知</h3><p class="sub">預約前一天晚上 8 點自動傳提醒、超過訂金時限自動取消，都在 setup 時建立好了。LINE 免費方案每月 200 則推播。</p></div>`;
+ <div class="card"><h3>給客人的自動通知</h3><p class="sub">預約前一天晚上 8 點自動傳提醒、超過定金時限自動取消，都在 setup 時建立好了。LINE 免費方案每月 200 則推播。</p></div>`;
 VIEW.stores=()=>`<div class="card"><h3>我的商店 <small>這台裝置記得的商店</small></h3>${stores.map((s,i)=>`<div class="item"><div class="hd"><span class="t">${esc(s.name)}</span>${i===cur?'<span class="tag s2">目前</span>':''}<span class="sp"></span>${i===cur?'':`<button class="btn sm" data-a="store" data-v="${i}">切換</button>`}<button class="btn sm ghost" data-a="storeRen" data-v="${i}">改名</button>${stores.length>1?`<button class="btn sm bad" data-a="storeDel" data-v="${i}">移除</button>`:''}</div>
  <p class="sub" style="word-break:break-all">${esc(s.api)}</p><div class="row"><button class="btn sm ghost" data-a="copy" data-v="${esc(storeBookLink(s))}">複製這間店的預約網址</button></div></div>`).join('')}</div>
  <div class="card"><h3>新增商店</h3><label for="ns-name">商店名稱</label><input id="ns-name" placeholder="例如：曜顏室 二店"><label for="ns-api">這間店的後端網址（Apps Script 部署網址，結尾是 /exec）</label><input id="ns-api" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn wide" data-a="storeAdd">新增並切換</button></div>
@@ -986,6 +991,8 @@ const ACT={
  issueSend:async el=>{const text=$('is-text').value.trim();if(!text){toast('請描述問題');return;}el.disabled=true;const r=await call('adminIssue',{type:$('is-type').value,text:text+'\n\n（畫面：'+navTitle().join(' / ')+'）'});el.disabled=false;if(r.ok){toast('已送出，謝謝！');reload(true);}else toast(r.error);},
  issueDone:async el=>{const r=await call('adminIssueDone',{time:el.dataset.t,text:el.dataset.x});if(r.ok)reload(true);else toast(r.error);},
  checkout:el=>openCheckout(el.dataset.id),impOpen,impGo:el=>impGo(el),custCsv,
+ saveNewTpl:()=>{MK().newTpl=$('tp-new').value;saveMk('已儲存');},
+ depAll:()=>{const v=Math.max(0,+prompt('所有服務項目的定金統一設為多少元？（價格低於這個數字的項目，定金會設為 0）','800')||0);if(!v&&v!==0)return;D.services.forEach(x=>{x.deposit=x.price>=v?v:0;});U.dirty=true;render();toast('已套用，記得按「儲存全部」');},
  saveFollow:()=>saveRules({'加好友歡迎':$('fw-on').checked,'加好友歡迎訊息':$('fw-msg').value}),
  saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
  clrEnd:()=>{$('rh-endd').value='';},
@@ -1005,7 +1012,7 @@ const ACT={
  tkIssue:async el=>{const to=U.tto||'one',phones=to==='one'?[$('ti-p').value]:targets(to);if(!phones.length||!phones[0]){toast('請選擇顧客');return;}if(phones.length>1&&!confirm(`發給 ${phones.length} 位顧客？`))return;el.disabled=true;const r=await call('adminTicketIssue',{tpl:$('ti-t').value,phones,note:$('ti-n').value});el.disabled=false;if(r.ok){toast('已發出 '+r.count+' 張');U.tph='';reload(true);}else toast(r.error);},
  tkAct:async el=>{const op=el.dataset.op;if(op!=='restore'&&!confirm(op==='use'?'核銷一次（扣一次）？':'作廢這張票券？'))return;const r=await call('adminTicketAct',{id:el.dataset.v,op});if(r.ok){toast('已更新');reload(true);}else toast(r.error);},
  tplEdit:el=>tplEdit(+el.dataset.i),
- tplOk:()=>{const i=U.edit.i,t={id:i>=0?MK().tpls[i].id:'',name:$('tp-n').value.trim(),type:$('tp-t').value,amount:+$('tp-a').value||0,count:+$('tp-c').value||1,days:+$('tp-d').value||0,price:+$('tp-p').value||0};if(!t.name){toast('請填名稱');return;}if(i>=0)MK().tpls[i]=t;else MK().tpls.push(t);closeModal();saveMk('範本已儲存');},
+ tplOk:()=>{const i=U.edit.i,isPct=$('tp-k').value==='pct',t={id:i>=0?MK().tpls[i].id:'',name:$('tp-n').value.trim(),type:$('tp-t').value,amount:isPct?0:+$('tp-a').value||0,pct:isPct?Math.min(100,+$('tp-a').value||0):0,count:+$('tp-c').value||1,days:+$('tp-d').value||0,price:+$('tp-p').value||0};if(!t.name){toast('請填名稱');return;}if(i>=0)MK().tpls[i]=t;else MK().tpls.push(t);closeModal();saveMk('範本已儲存');},
  tplDel:()=>{if(!confirm('刪除這個範本？已發出的票券不受影響。'))return;MK().tpls.splice(U.edit.i,1);closeModal();saveMk('已刪除');},
  quick:el=>{const p=el.dataset.v,k=el.dataset.k;closeModal();if(k==='wallet'){U.wph=p;go('member','wallet');}else if(k==='points'){go('member','points');setTimeout(()=>{$('pa-p')&&($('pa-p').value=p);},0);}else{U.tto='one';U.tph=p;go('member','ticket');}},
  mlay:el=>{U.menu.layout=el.dataset.v;render();},mimgOff:()=>{U.menuImg=null;render();},mpub:()=>publishMenu(),
