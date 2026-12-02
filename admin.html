@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02g';                         // 這版後台需要的後端版本
+const NEED='2026-12-02i';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -242,7 +242,7 @@ async function call(action,data){
   return j;
  }catch(e){return{ok:false,error:'連不到這間店的後端，請檢查網址或網路'};}
 }
-async function reload(quiet){const r=await call('adminData');if(r.ok){D=r;U.err='';U.rep=null;}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
+async function reload(quiet){const r=await call('adminData');if(r.ok){D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
 async function login(){
  const pw=$('lg-pw').value,sel=$('lg-store');if(sel)cur=+sel.value;
  store().pw=pw;store().remember=$('lg-rem').checked;U.busy=true;U.err='';render();
@@ -255,6 +255,7 @@ async function switchStore(i){cur=+i;saveStores();D=null;U.menu=null;U.rep=null;
 const staffName=id=>{const s=D&&D.staff.find(x=>x.id===id);return s?s.name:'';};
 const PALETTE=['#E6B422','#4A90D9','#E57373','#66BB6A','#AB47BC','#FF8A65','#26A69A','#8D6E63'];
 const staffColor=id=>{if(!D||!id)return'#B8AFA3';const i=D.staff.findIndex(x=>x.id===id);if(i<0)return'#B8AFA3';return D.staff[i].color||PALETTE[i%PALETTE.length];};
+const paidTag=b=>b.bill?'<span class="tag s2" title="已結帳">🧾 已結帳</span>':'';
 const staffTag=id=>{const n=staffName(id);return n?`<span class="tag" style="background:${staffColor(id)}22;color:${staffColor(id)};border:1px solid ${staffColor(id)}66">● ${esc(n)}</span>`:'';};
 const stTag=s=>`<span class="tag s${Math.max(0,STATUS.indexOf(s))}">${esc(s)}</span>`;
 function effOpen(ds){const e=D.exceptions.find(x=>x.date===ds);if(e)return{open:e.state==='營業',mod:true};return{open:!D.weekly.closed.includes(wday(ds)),mod:false};}
@@ -318,7 +319,7 @@ function bkCard(b,showDate){
  acts.push(`<button class="btn sm ghost" data-a="editBk" data-id="${esc(b.id)}">修改</button>`);
  const sn=staffName(b.staff);
  return `<div class="item bk" style="${b.staff&&D.staff.length?`border-left:4px solid ${staffColor(b.staff)}`:''}"><div class="tm">${showDate?`<small>${esc(nice(b.date))}</small>`:''}<b>${esc(b.start)}</b><small>– ${esc(b.end)}</small></div><div>
- <div class="hd"><span class="t">${esc(b.name)}</span>${stTag(b.status)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
+ <div class="hd"><span class="t">${esc(b.name)}</span>${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
  <p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p>
  <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source?'・'+esc(b.source):''}</p>
  ${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}${b.bill?`<p class="sub">🧾 ${esc(b.bill)}</p>`:''}<div class="row" style="margin-top:8px">${acts.join('')}</div></div></div>`;
@@ -384,16 +385,30 @@ VIEW.cal=()=>{
  for(let i=1;i<=last;i++){const ds=ym+'-'+String(i).padStart(2,'0'),n=live.filter(b=>b.date===ds).length,o=effOpen(ds);
   const dl=live.filter(b=>b.date===ds),grp={};dl.forEach(b=>{const k=b.staff||'';grp[k]=(grp[k]||0)+1;});
   const dots=D.staff.length?`<span style="display:flex;flex-wrap:wrap;gap:3px">${Object.keys(grp).map(k=>`<span class="dot" style="background:${staffColor(k)};color:#fff">${grp[k]}</span>`).join('')}</span>`:`<span class="dot">${n}</span>`;
-  h+=`<button class="day ${o.open?'':'off'} ${ds===U.cday?'sel':''} ${ds===t?'tdy':''}" data-a="cday" data-v="${ds}"><span>${i}</span>${n?dots:`<small>${o.open?'':'休'}</small>`}</button>`;}
- h+=`</div><p class="sub">只顯示 60 天前到未來的預約。</p></div>`;
+  const paid=dl.filter(b=>b.bill).length,bk=(D.blocks||[]).filter(x=>x.date===ds).length,lv=(D.leaves||[]).filter(x=>x.date===ds&&(!U.cst||x.staff===U.cst)).length;
+  h+=`<button class="day ${o.open?'':'off'} ${ds===U.cday?'sel':''} ${ds===t?'tdy':''}" data-a="cday" data-v="${ds}"><span>${i}${bk?' <span title="有關閉時段">🔒</span>':''}${lv?' <span title="有人請假">🌴</span>':''}</span>${n?dots:`<small>${o.open?'':'休'}</small>`}${paid?`<small title="已結帳">🧾${paid}</small>`:''}</button>`;}
+ h+=`</div><p class="sub">只顯示 60 天前到未來的預約。🧾＝已結帳　🔒＝有關閉時段　🌴＝有人請假</p></div>`;
  const list=live.filter(b=>b.date===U.cday).sort((a,b)=>a.start.localeCompare(b.start));
  h+=`<div class="card"><h3>${esc(nice(U.cday))} <small>${list.length} 筆</small></h3>`;
  if(D.staff.length&&list.length){
   const cols=D.staff.filter(s=>list.some(b=>b.staff===s.id)).map(s=>[s.id,s.name]);if(list.some(b=>!b.staff))cols.push(['','未分派']);
   h+=cols.map(([id,nm])=>`<h4 style="margin:10px 0 6px;color:${staffColor(id)}">● ${esc(nm)}</h4>${list.filter(b=>(b.staff||'')===id).map(b=>bkCard(b)).join('')}`).join('');
  }else h+=list.length?list.map(b=>bkCard(b)).join(''):'<p class="empty">這天沒有預約</p>';
- return h+`<button class="btn wide" data-a="newBk" data-d="${U.cday}">＋ 在這天新增預約</button></div>`;
+ h+=`<button class="btn wide" data-a="newBk" data-d="${U.cday}">＋ 在這天新增預約</button></div>`;
+ return h+dayOffCard(U.cday);
 };
+function dayOffCard(ds){const e=effOpen(ds),bl=(D.blocks||[]).filter(x=>x.date===ds),lv=(D.leaves||[]).filter(x=>x.date===ds),past=ds<D.today;
+ return `<div class="card"><h3>休假與關閉空檔 <small>${esc(nice(ds))}</small></h3>
+ <p>這天目前：<b>${e.open?'營業':'公休'}</b>${e.mod?'（特別調整）':''}</p>
+ ${bl.map(x=>`<div class="item"><div class="hd">🔒 <b>${esc(x.start)}～${esc(x.end)}</b> 關閉預約<span class="sub">${esc(x.reason)}</span><span class="sp"></span>${past?'':`<button class="btn sm bad" data-a="blkDel" data-v="${esc(x.id)}">刪除</button>`}</div></div>`).join('')}
+ ${lv.map(x=>`<div class="item"><div class="hd">🌴 <b>${esc(staffName(x.staff))}</b> 請假 ${x.start?esc(x.start+'～'+x.end):'整天'}<span class="sub">${esc(x.reason)}</span><span class="sp"></span>${past?'':`<button class="btn sm bad" data-a="leaveDel" data-v="${esc(x.id)}">刪除</button>`}</div></div>`).join('')}
+ ${past?'<p class="sub">過去的日期不能設定。</p>':`<div class="grid g2"><div><label for="off-who">對象</label><select id="off-who"><option value="">全店</option>${D.staff.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}（請假）</option>`).join('')}</select></div>
+ <div><label for="off-kind">類型</label><select id="off-kind" data-k="offk"><option value="day" ${U.offk!=='time'?'selected':''}>全天休</option><option value="time" ${U.offk==='time'?'selected':''}>時間～時間</option></select></div></div>
+ ${U.offk==='time'?`<div class="grid g2"><div><label for="off-s">從</label><input id="off-s" type="time" step="1800" value="12:00"></div><div><label for="off-e">到</label><input id="off-e" type="time" step="1800" value="14:00"></div></div>`:''}
+ <label for="off-r">原因（選填）</label><input id="off-r" placeholder="例如：進修、私人行程">
+ <button class="btn wide" data-a="offAdd" data-v="${ds}">設定</button>
+ ${!e.open?`<button class="btn ghost wide" data-a="dayToggle" data-v="${ds}">改回營業</button>`:''}
+ <p class="sub">全店全天休＝這天不開放預約；關閉時段＝這段時間不能約；選人員＝那位請假，其他人照常可約。已經有的預約不會自動取消。</p>`}</div>`;}
 VIEW.new=()=>{setTimeout(()=>{if(U.v==='bk'&&U.s==='new'){openNewBk();U.s='list';location.hash='bk/list';render();}},0);return'';};
 
 function svcOpts(sel){return D.services.map(s=>`<option value="${esc(s.id)}" ${sel===s.id?'selected':''}>${esc(s.cat)}｜${esc(s.name)}（${s.dur}分・${money(s.price)}）</option>`).join('');}
@@ -457,20 +472,45 @@ VIEW.promo=()=>{
  <div class="card"><h3>回訪提醒名單</h3><p class="sub">超過 ${D.other.churn||30} 天沒回來的客人，可以私訊關心或提供回訪優惠。</p><button class="btn ghost" data-a="churnList">查看名單</button></div>`;
 };
 
-/* ---- 報表 ---- */
-VIEW.report=()=>{
- const t=D.today;U.rym=U.rym||t.slice(0,7);const p=U.rym.split('-'),r=U.rep;
- let h=`<div class="calh"><button class="icon" data-a="rmon" data-v="-1" aria-label="上個月">‹</button><b class="serif">${p[0]} 年 ${+p[1]} 月</b><button class="icon" data-a="rmon" data-v="1" ${U.rym>=t.slice(0,7)?'disabled':''} aria-label="下個月">›</button></div>`;
- if(!r||r.ym!==U.rym){if(!U.repLoading){U.repLoading=true;call('adminReport',{ym:U.rym}).then(x=>{U.repLoading=false;U.rep=x.ok?x:{ym:U.rym,revenue:0,done:0,canceled:0,upcoming:0,newCustomers:0,trend:[],services:[],days:[],staff:[]};if(!x.ok)toast(x.error);render();});}return h+`<p class="empty">${spin}</p>`;}
- const bars=(arr,lab,val,sub)=>{const mx=Math.max(1,...arr.map(val));return arr.map(x=>`<div class="hb" style="grid-template-columns:minmax(0,8em) 1fr auto"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lab(x))}</span><i style="width:${Math.round(val(x)/mx*100)}%"></i><span>${sub(x)}</span></div>`).join('');};
- h+=`<div class="grid g4" style="margin-bottom:14px"><div class="kpi"><small>營收（已完成）</small><b>${money(r.revenue)}</b></div><div class="kpi"><small>完成筆數</small><b>${r.done}</b><span>新客 ${r.newCustomers} 位</span></div><div class="kpi"><small>取消</small><b>${r.canceled}</b></div><div class="kpi"><small>尚未服務</small><b>${r.upcoming}</b></div></div>
- <div class="grid g2"><div class="card"><h3>近六個月營收</h3>${bars(r.trend,x=>+x.ym.slice(5)+'月',x=>x.amount,x=>money(x.amount)+'・'+x.count+'筆')}</div>
- <div class="card"><h3>人員業績</h3>${(r.staff||[]).length?bars(r.staff,x=>x.name,x=>x.amount,x=>money(x.amount)+'・'+x.count+'筆'):'<p class="sub">這個月還沒有完成的預約。</p>'}</div>
- <div class="card"><h3>熱門項目</h3>${r.services.length?bars(r.services.slice(0,10),x=>x.name,x=>x.amount,x=>x.count+'筆'):'<p class="sub">這個月還沒有完成的預約。</p>'}</div>
- <div class="card"><h3>每日營收</h3>${r.days.length?bars(r.days,x=>nice(x.date),x=>x.amount,x=>money(x.amount)):'<p class="sub">沒有資料</p>'}</div></div>
- <p class="sub">營收以預約的總價（服務＋加購）計算，只算狀態為「已完成」的預約。</p>`;
- return h;
-};
+/* ---- 營運報表 ---- */
+function monStart(ds){const w=wday(ds);return addDays(ds,w===0?-6:1-w);}
+function monthEnd(ym){const p=ym.split('-').map(Number);return new Date(Date.UTC(p[0],p[1],0)).toISOString().slice(0,10);}
+function periodOf(k,t){const ym=t.slice(0,7),y=+t.slice(0,4),q=Math.floor((+t.slice(5,7)-1)/3);
+ if(k==='week'){const a=monStart(t);return[a,addDays(a,6),'本週'];}
+ if(k==='lweek'){const a=addDays(monStart(t),-7);return[a,addDays(a,6),'上週'];}
+ if(k==='month')return[ym+'-01',monthEnd(ym),'本月'];
+ if(k==='lmonth'){const m=ymAdd(ym,-1);return[m+'-01',monthEnd(m),'上個月'];}
+ if(k==='quarter'){const s1=`${y}-${String(q*3+1).padStart(2,'0')}`;return[s1+'-01',monthEnd(ymAdd(s1,2)),'本季'];}
+ if(k==='lquarter'){const s1=ymAdd(`${y}-${String(q*3+1).padStart(2,'0')}`,-3);return[s1+'-01',monthEnd(ymAdd(s1,2)),'上季'];}
+ return null;}
+function prevOf(k,a,b){const map={week:'lweek',month:'lmonth',quarter:'lquarter'};if(map[k])return periodOf(map[k],D.today);
+ if(k==='lweek')return[addDays(a,-7),addDays(b,-7),'上上週'];if(k==='lmonth'){const m=ymAdd(a.slice(0,7),-1);return[m+'-01',monthEnd(m),'前一個月'];}if(k==='lquarter'){const m=ymAdd(a.slice(0,7),-3);return[m+'-01',monthEnd(ymAdd(m,2)),'前一季'];}
+ const n=daysBetween(a,b)+1;return[addDays(a,-n),addDays(a,-1),'前一期'];}
+VIEW.report=()=>{const t=D.today;U.rp=U.rp||'month';U.rcmp=U.rcmp||'auto';U.rstaff=U.rstaff||'';
+ let cur=U.rp==='custom'?[U.rfrom||t.slice(0,8)+'01',U.rto||t,'自訂期間']:periodOf(U.rp,t);
+ let prev=U.rcmp==='none'?null:U.rcmp==='auto'?prevOf(U.rp,cur[0],cur[1]):periodOf(U.rcmp,t);
+ const key=[cur[0],cur[1],prev&&prev[0],prev&&prev[1],U.rstaff].join('|');
+ let h=`<div class="card"><div class="chips">${[['week','本週'],['lweek','上週'],['month','本月'],['lmonth','上個月'],['quarter','本季'],['custom','自訂']].map(([k,x])=>`<button class="chip ${U.rp===k?'on':''}" data-a="rper" data-v="${k}">${x}</button>`).join('')}</div>
+ ${U.rp==='custom'?`<div class="grid g2"><div><label for="r-from">從</label><input id="r-from" type="date" value="${esc(cur[0])}"></div><div><label for="r-to">到</label><input id="r-to" type="date" value="${esc(cur[1])}"></div></div><button class="btn sm" data-a="rcustom" style="margin-top:8px">套用</button>`:''}
+ <div class="grid g2" style="margin-top:6px"><div><label for="r-cmp">比較對象</label><select id="r-cmp" data-k="rcmp"><option value="auto" ${U.rcmp==='auto'?'selected':''}>前一期（自動）</option>${[['lweek','上週'],['lmonth','上個月'],['month','本月'],['quarter','本季'],['lquarter','上季']].map(([k,x])=>`<option value="${k}" ${U.rcmp===k?'selected':''}>${x}</option>`).join('')}<option value="none" ${U.rcmp==='none'?'selected':''}>不比較</option></select></div>
+ <div><label for="r-staff">人員</label><select id="r-staff" data-k="rstaff"><option value="">全部人員</option>${D.staff.map(x=>`<option value="${esc(x.id)}" ${U.rstaff===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}${D.staff.length?`<option value="-" ${U.rstaff==='-'?'selected':''}>未指定</option>`:''}</select></div></div>
+ <p class="sub">期間：${esc(cur[0])} ～ ${esc(cur[1])}${prev?`　｜　比較：${esc(prev[2])}（${esc(prev[0])} ～ ${esc(prev[1])}）`:''}</p></div>`;
+ const r=U.stats;
+ if(!r||r.key!==key){if(U.statsKey!==key){U.statsKey=key;call('adminStats',{from:cur[0],to:cur[1],pfrom:prev&&prev[0],pto:prev&&prev[1],staff:U.rstaff}).then(x=>{if(x.ok){x.key=key;U.stats=x;}else{toast(x.error);U.statsKey='';}render();});}return h+`<p class="empty">${spin}</p>`;}
+ const c=r.cur,p=r.prev,dl=(a,b,fmt,pct)=>{if(!p||b==null)return'';const d=a-b;if(!d)return`<span class="sub">與${esc(prev[2])}持平</span>`;const up=d>0;const tx=pct?`${Math.abs(d).toFixed(1)} 個百分點`:b?`${Math.round(Math.abs(d)/b*100)}%`:fmt(Math.abs(d));return`<span class="${up?'ok-t':'bad-t'}">${up?'▲':'▼'} ${tx}</span> <span class="sub">vs ${esc(prev[2])} ${fmt(b)}</span>`;};
+ const n=x=>String(x),pc=x=>x+'%';
+ h+=`<div class="grid g4" style="margin-bottom:14px">
+  <div class="kpi"><small>總預約數</small><b>${c.bookings}</b><span>${dl(c.bookings,p&&p.bookings,n)}</span></div>
+  <div class="kpi"><small>總營收</small><b>${money(c.revenue)}</b><span>${dl(c.revenue,p&&p.revenue,money)}</span></div>
+  <div class="kpi"><small>完成率</small><b>${c.rate}%</b><span>${dl(c.rate,p&&p.rate,pc,1)}</span></div>
+  <div class="kpi"><small>新客戶</small><b>${c.newCust}</b><span>${dl(c.newCust,p&&p.newCust,n)}</span></div></div>
+ ${c.topup!=null?`<div class="card"><h3>顧客儲值金（本期）</h3><div class="grid g3"><div class="kpi"><small>本期加值</small><b>${money(c.topup)}</b><span>${dl(c.topup,p&&p.topup,money)}</span></div><div class="kpi"><small>加值贈送</small><b>${money(c.bonus)}</b></div><div class="kpi"><small>本期用儲值金支付（已完成）</small><b>${money(c.walletUsed)}</b></div></div>
+ <p class="sub">加值是預收款、不算營收；用儲值金支付的預約與商品訂單，完成之後才算進上方營收。</p></div>`:`<p class="sub">篩選人員時不顯示儲值金（儲值金不屬於個別人員）。</p>`}
+ <div class="card"><h3>人員業績 <small>${esc(cur[0])} ～ ${esc(cur[1])}</small></h3>${c.staff.length?`<div class="tw"><table class="t"><tr><th>人員</th><th>預約數</th><th>完成</th><th>營收</th><th>占比</th></tr>${c.staff.map(x=>`<tr><td>${D.staff.find(s=>s.name===x.name)?`<span style="color:${staffColor((D.staff.find(s=>s.name===x.name)||{}).id)}">●</span> `:''}${esc(x.name)}</td><td>${x.bookings}</td><td>${x.count}</td><td>${money(x.amount)}</td><td>${c.revenue?Math.round(x.amount/c.revenue*100):0}%</td></tr>`).join('')}</table></div>`:'<p class="sub">這段期間沒有預約</p>'}${D.staff.length?'':'<p class="sub">新增服務人員後，這裡會分開列出每位人員的業績。</p>'}</div>
+ <div class="grid g2"><div class="card"><h3>熱門項目</h3>${c.services.length?c.services.slice(0,10).map(x=>`<div class="hb" style="grid-template-columns:minmax(0,9em) 1fr auto"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><i style="width:${Math.round(x.amount/Math.max(1,c.services[0].amount)*100)}%"></i><span>${x.count}筆・${money(x.amount)}</span></div>`).join(''):'<p class="sub">沒有完成的預約</p>'}</div>
+ <div class="card"><h3>每日營收</h3>${c.days.length?c.days.map(x=>`<div class="hb" style="grid-template-columns:6em 1fr auto"><span>${esc(nice(x.date))}</span><i style="width:${Math.round(x.amount/Math.max(1,...c.days.map(y=>y.amount))*100)}%"></i><span>${money(x.amount)}</span></div>`).join(''):'<p class="sub">沒有資料</p>'}</div></div>
+ <p class="sub">營收＝期間內「已完成」預約的實收金額（含用儲值金支付的部分）。完成率＝已完成 ÷ 期間內到今天為止的預約（含取消）。新客戶＝期間內第一次預約的客人（不含從舊系統匯入、已有消費紀錄的客人）。</p>`;
+ return h;};
 
 /* ---- 顧客管理 ---- */
 VIEW.cust=()=>{
@@ -966,7 +1006,8 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
- rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
+ rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
+ rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
  copy:el=>copyText(el.dataset.v),copyEl:el=>copyText($(el.dataset.v).value),
  churnList:()=>{U.cf='churn';go('cust');},
  custOpen:el=>custOpen(el.dataset.v),custSave:el=>custSave(el),
@@ -979,7 +1020,16 @@ const ACT={
  staffEdit:el=>staffEdit(+el.dataset.i),sfColor:el=>{$('sf-color').value=el.dataset.v;document.querySelectorAll('[data-a=sfColor]').forEach(b=>b.style.borderColor=b.dataset.v===el.dataset.v?'#3b2f1e':'#fff');},staffOk,staffSave,
  staffDel:()=>{if(!confirm('確定刪除這位人員？按「儲存人員」後生效，他的舊預約會變成未分派。'))return;D.staff.splice(U.edit.i,1);closeModal();render();},
  staffMove:el=>{const i=+el.dataset.i,j=i+(+el.dataset.v);if(j<0||j>=D.staff.length)return;[D.staff[i],D.staff[j]]=[D.staff[j],D.staff[i]];render();},
- leaveAdd:el=>leaveAdd(el),leaveDel:async el=>{if(!confirm('刪除這筆請假？'))return;const r=await call('adminLeave',{op:'del',id:el.dataset.v});if(r.ok){D.leaves=D.leaves.filter(x=>x.id!==el.dataset.v);render();}else toast(r.error);},
+ leaveAdd:el=>leaveAdd(el),
+ offAdd:async el=>{const ds=el.dataset.v,who=$('off-who').value,time=$('off-kind').value==='time',st=time?$('off-s').value:'',en=time?$('off-e').value:'',rs=$('off-r').value;
+  const n=D.bookings.filter(b=>b.date===ds&&b.status!=='已取消'&&(!who||b.staff===who)&&(!time||(b.start<en&&b.end>st))).length;
+  if(n&&!confirm(`這段時間已經有 ${n} 筆預約，設定後不會自動取消，確定嗎？`))return;
+  el.disabled=true;let r;
+  if(who)r=await call('adminLeave',{op:'add',staff:who,date:ds,start:st,end:en,reason:rs});
+  else if(time)r=await call('adminBlock',{date:ds,start:st,end:en,reason:rs});
+  else{const def=!D.weekly.closed.includes(wday(ds));r=await call('adminDay',{date:ds,state:def?'休':''});}
+  el.disabled=false;if(r.ok){toast('已設定');reload(true);}else toast(r.error);},
+ blkDel:async el=>{if(!confirm('刪除這個關閉時段？'))return;const r=await call('adminBlock',{op:'del',id:el.dataset.v});if(r.ok){toast('已刪除');reload(true);}else toast(r.error);},leaveDel:async el=>{if(!confirm('刪除這筆請假？'))return;const r=await call('adminLeave',{op:'del',id:el.dataset.v});if(r.ok){D.leaves=D.leaves.filter(x=>x.id!==el.dataset.v);render();}else toast(r.error);},
  wk:el=>{const i=+el.dataset.v,c=D.weekly.closed;if(c.includes(i))c.splice(c.indexOf(i),1);else c.push(i);render();},
  saveWeekly:async()=>{const r=await call('adminWeekly',{closed:D.weekly.closed,start:$('ws').value,end:$('we').value});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);},
  dayToggle:el=>dayToggle(el.dataset.v),
