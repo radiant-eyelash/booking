@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02j';                         // 這版後台需要的後端版本
+const NEED='2026-12-03a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -303,6 +303,108 @@ function loginView(){
 /* ========== 彈出視窗 ========== */
 function openModal(title,body,foot){modal.innerHTML=`<div class="mask" data-a="closeModal"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh"><h2>${esc(title)}</h2><button class="x" data-a="closeModal" aria-label="關閉">×</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;document.body.style.overflow='hidden';}
 function closeModal(){modal.innerHTML='';document.body.style.overflow='';U.edit=null;}
+
+/* ========== 空檔匯出（限時動態 9:16 PNG） ========== */
+function weekEnd(ds){return addDays(ds,6-wday(ds));}
+function monthEnd(ds){const p=ds.split('-').map(Number);return new Date(Date.UTC(p[0],p[1],0)).toISOString().slice(0,10);}
+function storyRange(k){const t=D.today;
+ if(k==='week')return[t,weekEnd(t)];
+ if(k==='nweek'){const a=addDays(weekEnd(t),1);return[a,addDays(a,6)];}
+ if(k==='month')return[t,monthEnd(t)];
+ if(k==='nmonth'){const a=ymAdd(t.slice(0,7),1)+'-01';return[a,monthEnd(a)];}
+ return[U.sgFrom||t,U.sgTo||addDays(t,13)];}
+function storyTitle(k,a,b){const m=+a.slice(5,7);return{week:'本週空檔',nweek:'下週空檔',month:m+'月空檔',nmonth:m+'月空檔'}[k]||(a.slice(0,7)===b.slice(0,7)?m+'月空檔':'近期空檔');}
+function openStory(){
+ U.sg=U.sg||{k:'week',dur:120,staff:'',hour:true};const g=U.sg,[a,b]=storyRange(g.k);
+ const shop=D.shop||{},foot=g.foot!=null?g.foot:[shop.shop||store().name,shop.hours?'營業時間 '+shop.hours:'',shop.address?'地址：'+shop.address:''].filter(Boolean).join('  ｜  ');
+ openModal('匯出空檔圖（限時動態）',`<p class="sub">選好期間後按「產生圖片」，會做出 1080×1920（9:16）的 PNG，可以直接發 IG／LINE 限時動態。</p>
+ <label>期間</label><div class="chips">${[['week','本週'],['nweek','下週'],['month','本月'],['nmonth','下個月'],['custom','自訂日期']].map(([k,s])=>`<button class="chip ${g.k===k?'on':''}" data-a="sgK" data-v="${k}">${s}</button>`).join('')}</div>
+ ${g.k==='custom'?`<div class="grid g2"><div><label for="sg-from">從</label><input id="sg-from" type="date" value="${a}"></div><div><label for="sg-to">到（最多 62 天）</label><input id="sg-to" type="date" value="${b}"></div></div>`:`<p class="sub">${esc(nice(a))} ～ ${esc(nice(b))}</p>`}
+ <div class="grid g2"><div><label for="sg-dur">以多長的服務計算空檔</label><select id="sg-dur">${[60,90,120,150,180].map(m=>`<option value="${m}" ${+g.dur===m?'selected':''}>${m} 分鐘</option>`).join('')}</select></div>
+ ${D.staff.length?`<div><label for="sg-staff">服務人員</label><select id="sg-staff"><option value="">全部人員</option>${D.staff.map(s=>`<option value="${esc(s.id)}" ${g.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`:''}</div>
+ <label class="check"><input id="sg-hour" type="checkbox" ${g.hour?'checked':''}> 只列整點時間（畫面比較清爽）</label>
+ <label for="sg-title">標題</label><input id="sg-title" value="${esc(g.title!=null&&g.k===g.tk?g.title:storyTitle(g.k,a,b))}">
+ <label for="sg-note">標題下方小字</label><input id="sg-note" value="${esc(g.note!=null?g.note:'歡迎私訊 LINE 預約')}">
+ <label for="sg-foot">最下方文字</label><input id="sg-foot" value="${esc(foot)}">
+ <div id="sg-out" style="margin-top:14px;text-align:center"></div>`,
+ `<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="sgMake">產生圖片</button>`);
+}
+function sgRead(){const g=U.sg;if($('sg-from')){U.sgFrom=$('sg-from').value;U.sgTo=$('sg-to').value;}
+ g.dur=+$('sg-dur').value;g.staff=$('sg-staff')?$('sg-staff').value:'';g.hour=$('sg-hour').checked;g.title=$('sg-title').value;g.tk=g.k;g.note=$('sg-note').value;g.foot=$('sg-foot').value;}
+async function storyData(a,b,dur,staff){
+ const r=await call('adminFree',{from:a,to:b,dur,staff});if(r.ok)return r.days;
+ if(!/舊版/.test(r.error||''))throw new Error(r.error);
+ const ds=[];for(let d=a;d<=b&&ds.length<62;d=addDays(d,1))ds.push(d);   // 後端還沒更新時：逐日查詢
+ return Promise.all(ds.map(async d=>{const x=await call('slots',{date:d,dur,staff});const sl=(x.slots||[]);return{date:d,open:sl.length>0,times:sl.filter(s=>s.ok).map(s=>s.time)};}));
+}
+function mergeRuns(ts,step){const out=[];let s=null,p=null;ts.map(toMin).forEach(m=>{if(s!=null&&m-p<=step){p=m;return;}if(s!=null)out.push(s===p?toHM(s):toHM(s)+'~'+toHM(p));s=p=m;});if(s!=null)out.push(s===p?toHM(s):toHM(s)+'~'+toHM(p));return out;}
+async function sgMake(){
+ sgRead();const g=U.sg,[a,b]=storyRange(g.k),out=$('sg-out');
+ if(!a||!b||b<a){toast('日期範圍不正確');return;}
+ if(daysBetween(a,b)>61){toast('一次最多 62 天');return;}
+ out.innerHTML=spin+' 正在計算空檔…';
+ try{
+  const days=await storyData(a,b,g.dur,g.staff);
+  days.forEach(d=>{if(g.hour)d.times=d.times.filter(t=>/:00$/.test(t));});
+  const cv=await drawStory(days,a,b,g);
+  const url=cv.toDataURL('image/png');U.sgUrl=url;U.sgName=`空檔_${a}_${b}.png`;
+  out.innerHTML=`<img src="${url}" alt="空檔圖預覽" style="width:100%;max-width:300px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15)"><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-a="sgSave">⬇️ 下載 PNG</button>${navigator.canShare?'<button class="btn ghost" data-a="sgShare">分享／存到相簿</button>':''}</div><p class="sub">手機上如果下載沒反應，可以長按圖片儲存。</p>`;
+ }catch(e){out.innerHTML=`<div class="err">${esc(e.message||e)}</div>`;}
+}
+function sgSave(){const l=document.createElement('a');l.href=U.sgUrl;l.download=U.sgName;document.body.appendChild(l);l.click();l.remove();}
+async function sgShare(){try{const bl=await (await fetch(U.sgUrl)).blob(),f=new File([bl],U.sgName,{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f]});else sgSave();}catch(e){if(e.name!=='AbortError')sgSave();}}
+
+async function drawStory(days,a,b,g){
+ const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const SER='"Noto Serif TC","Noto Sans TC",serif',INK='#3b3930',SUB='#857d6d',LINE='rgba(120,112,96,.45)',TAG='rgba(205,199,186,.75)',GOLD='#b8955a';
+ const all=[g.title,g.note,g.foot,'日一二三四五六週休滿已約公可開始預時間為～月'].join('')+days.map(d=>d.times.join('')).join('')+'0123456789/:~+個';
+ try{await Promise.all(['700','500'].map(w=>document.fonts.load(`${w} 40px "Noto Serif TC"`,all)));}catch(e){}
+ const bg=await loadImg('assets/story-bg.jpg?v=1');
+ x.drawImage(bg,0,0,W,H);
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();};
+ const PX=56,PY=430,PW=W-PX*2,PH=1330;
+ x.save();x.shadowColor='rgba(80,70,50,.10)';x.shadowBlur=30;rr(PX,PY,PW,PH,18);x.fillStyle='rgba(253,251,247,.86)';x.fill();x.restore();
+ x.textBaseline='middle';x.textAlign='center';
+ // 標題：線＋字（同價目表「美睫設計」）
+ x.font=`700 60px ${SER}`;x.fillStyle=INK;const tw=x.measureText(g.title).width;x.fillText(g.title,W/2,PY+78);
+ x.strokeStyle=LINE;x.lineWidth=1.5;x.beginPath();x.moveTo(PX+50,PY+80);x.lineTo(W/2-tw/2-30,PY+80);x.moveTo(W/2+tw/2+30,PY+80);x.lineTo(PX+PW-50,PY+80);x.stroke();
+ const rng=a===b?nice(a):`${+a.slice(5,7)}/${+a.slice(8)} － ${+b.slice(5,7)}/${+b.slice(8)}`;
+ x.font=`500 30px ${SER}`;x.fillStyle=SUB;x.fillText(rng+(g.note?'　·　'+g.note:''),W/2,PY+140);
+ const top=PY+190,bot=PY+PH-80,step=+((D.rules||{})['時段間隔'])||30;
+ const fit=(t,max)=>{while(t.length>1&&x.measureText(t).width>max)t=t.slice(0,-1);return t;};
+ if(days.length<=10){            // 清單版
+  const rows=days.map(d=>({d,ln:Math.max(1,Math.ceil(d.times.length/4))}));
+  const tot=rows.reduce((s,r)=>s+r.ln+0.9,0);let unit=Math.min(72,(bot-top)/tot),y=top+Math.max(0,(bot-top-unit*tot)/2-20);const k=Math.min(1.2,unit/56);
+  rows.forEach((r,i)=>{const h=(r.ln+0.9)*unit,cy=y+h/2,d=r.d;
+   if(i){x.strokeStyle='rgba(120,112,96,.22)';x.lineWidth=1;x.beginPath();x.moveTo(PX+40,y);x.lineTo(PX+PW-40,y);x.stroke();}
+   x.textAlign='left';x.fillStyle=INK;x.font=`700 ${Math.round(46*k+6)}px ${SER}`;x.fillText(`${+d.date.slice(5,7)}/${+d.date.slice(8)}`,PX+50,cy);
+   const tx=PX+215;rr(tx-4,cy-22*k-4,58*k+8,44*k+8,10);x.fillStyle=TAG;x.fill();x.fillStyle=INK;x.font=`500 ${Math.round(28*k)}px ${SER}`;x.textAlign='center';x.fillText('週'+WD[wday(d.date)],tx+29*k,cy);
+   x.textAlign='left';const cx0=PX+330,cw=(PX+PW-40-cx0)/4;
+   if(!d.open||!d.times.length){x.fillStyle=SUB;x.font=`500 ${Math.round(34*k)}px ${SER}`;x.fillText(!d.open?'公休':'已約滿',cx0,cy);}
+   else{x.fillStyle=INK;x.font=`500 ${Math.round(36*k)}px ${SER}`;d.times.forEach((t,j)=>{const ly=y+unit*0.45+(Math.floor(j/4)+0.5)*unit,lx=cx0+(j%4)*cw;x.fillStyle=GOLD;x.fillText('·',lx-18,ly);x.fillStyle=INK;x.fillText(t,lx,ly);});}
+   y+=h;});
+ }else{                           // 月曆版
+  const s0=addDays(a,-wday(a)),e0=addDays(b,6-wday(b)),weeks=(daysBetween(s0,e0)+1)/7,map={};days.forEach(d=>map[d.date]=d);
+  const gx=PX+24,gw=PW-48,cw=gw/7,hh=54,rh=(bot-top-hh)/weeks;
+  x.font=`500 30px ${SER}`;x.textAlign='center';for(let i=0;i<7;i++){x.fillStyle=i===0||i===6?GOLD:INK;x.fillText(WD[i],gx+cw*i+cw/2,top+hh/2);}
+  x.strokeStyle=LINE;x.lineWidth=1.2;x.beginPath();x.moveTo(gx,top+hh);x.lineTo(gx+gw,top+hh);x.stroke();
+  const lh=Math.min(30,Math.max(20,(rh-50)/5)),fs=Math.round(lh*0.78),maxL=Math.max(1,Math.floor((rh-50)/lh));
+  for(let w=0;w<weeks;w++)for(let i=0;i<7;i++){const ds=addDays(s0,w*7+i),d=map[ds],X=gx+cw*i,Y=top+hh+rh*w;
+   if(w){x.strokeStyle='rgba(120,112,96,.18)';x.lineWidth=1;x.beginPath();x.moveTo(X+6,Y);x.lineTo(X+cw-6,Y);x.stroke();}
+   const inR=!!d;x.textAlign='left';x.fillStyle=inR?INK:'rgba(120,112,96,.35)';x.font=`700 ${Math.round(Math.min(34,rh*0.24))}px ${SER}`;
+   const dn=+ds.slice(8);x.fillText(dn===1||(w===0&&i===0)?`${+ds.slice(5,7)}/${dn}`:String(dn),X+10,Y+24);
+   if(!inR)continue;
+   x.font=`500 ${fs}px ${SER}`;
+   if(!d.open||!d.times.length){x.fillStyle=SUB;x.fillText(!d.open?'休':'滿',X+12,Y+24+lh*1.4);continue;}
+   let ls=d.times.slice();if(ls.length>maxL)ls=mergeRuns(ls,g.hour?60:step);
+   if(ls.length>maxL){const more=ls.length-maxL+1;ls=ls.slice(0,maxL-1).concat(['+'+more+'個']);}
+   ls.forEach((t,j)=>{x.fillStyle=/^\+/.test(t)?SUB:INK;x.fillText(fit(t,cw-14),X+10,Y+24+lh*(1.3+j));});}
+ }
+ x.textAlign='center';x.fillStyle=SUB;x.font=`500 24px ${SER}`;x.fillText('表上時間為可開始預約的時段，實際以預約當下為準',W/2,PY+PH-44);
+ if(g.foot){let fz=28;do{x.font=`500 ${fz}px ${SER}`;fz--;}while(fz>17&&x.measureText(g.foot).width>W-70);x.fillStyle=INK;x.save();x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=12;x.fillText(fit(g.foot,W-60),W/2,PY+PH+52);x.restore();}
+ return cv;
+}
+
 /* ========== 各頁內容 ========== */
 const VIEW={};
 function bookUrl(){return (D&&D.other&&D.other.bookUrl)||BOOK_BASE;}
@@ -380,7 +482,7 @@ VIEW.cal=()=>{
  const ym=U.cym,p=ym.split('-').map(Number),first=new Date(Date.UTC(p[0],p[1]-1,1)).getUTCDay(),last=new Date(Date.UTC(p[0],p[1],0)).getUTCDate();
  const live=D.bookings.filter(b=>b.status!=='已取消'&&(!U.cst||(U.cst==='-'?!b.staff:b.staff===U.cst)));
  const chips=`<div class="chips"><button class="chip ${!U.cst?'on':''}" data-a="set" data-k="cst" data-v="">全部</button>${D.staff.map(s=>`<button class="chip ${U.cst===s.id?'on':''}" data-a="set" data-k="cst" data-v="${esc(s.id)}" style="${U.cst===s.id?`background:${staffColor(s.id)};border-color:${staffColor(s.id)};color:#fff`:`border-color:${staffColor(s.id)}`}"><span style="color:${U.cst===s.id?'#fff':staffColor(s.id)}">●</span> ${esc(s.name)}</button>`).join('')}${D.staff.length&&D.bookings.some(b=>!b.staff&&b.status!=='已取消')?`<button class="chip ${U.cst==='-'?'on':''}" data-a="set" data-k="cst" data-v="-">未分派</button>`:''}</div>`;
- let h=`<div class="card">${D.staff.length?chips:`<p class="sub">新增服務人員後，這裡可以依人員篩選，預約也會用各自的顏色標示。<a href="#" data-a="go" data-v="svc" data-s="staff">前往員工管理</a></p>`}<div class="calh"><button class="icon" data-a="cmon" data-v="-1" aria-label="上個月">‹</button><b class="serif">${p[0]} 年 ${p[1]} 月</b><button class="icon" data-a="cmon" data-v="1" aria-label="下個月">›</button></div><div class="cal">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}`;
+ let h=`<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm" data-a="storyOpen">📸 匯出空檔圖（限時動態）</button></div>${D.staff.length?chips:`<p class="sub">新增服務人員後，這裡可以依人員篩選，預約也會用各自的顏色標示。<a href="#" data-a="go" data-v="svc" data-s="staff">前往員工管理</a></p>`}<div class="calh"><button class="icon" data-a="cmon" data-v="-1" aria-label="上個月">‹</button><b class="serif">${p[0]} 年 ${p[1]} 月</b><button class="icon" data-a="cmon" data-v="1" aria-label="下個月">›</button></div><div class="cal">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}`;
  for(let i=0;i<first;i++)h+='<div></div>';
  for(let i=1;i<=last;i++){const ds=ym+'-'+String(i).padStart(2,'0'),n=live.filter(b=>b.date===ds).length,o=effOpen(ds);
   const dl=live.filter(b=>b.date===ds),grp={};dl.forEach(b=>{const k=b.staff||'';grp[k]=(grp[k]||0)+1;});
@@ -466,7 +568,7 @@ async function setStatus(id,s){
 VIEW.promo=()=>{
  const links=[['LINE 預約連結（推薦）',liffUrl(),'在 LINE 裡打開，客人不用另外登入'],['會員綁定連結',liffUrl()?liffUrl().replace(/[?#].*$/,'')+'?tab=mine&edit=1&bind=1':'','印成 QR Code 貼在店內，老顧客掃描填手機就完成綁定，儲值金和點數會自動對上'],['網頁預約連結',bookUrl(),'貼到 Instagram、Google 商家、網站'],['加 LINE 好友',D.shop.links&&D.shop.links.line,'放在名片、店內立牌']].filter(x=>x[1]);
  const txt=`✨ ${D.shop.shop} 線上預約開放囉！\n不用等回覆，選好項目和時間就完成預約 👇\n${liffUrl()||bookUrl()}\n\n📍 ${D.shop.address||''}\n⏰ ${D.shop.hours||''}`;
- return `<div class="card"><h3>分享預約連結</h3><p class="sub">把連結或 QR Code 放到 IG 簡介、限動、Google 商家、店內立牌，客人掃一下就能預約。</p>
+ return `<div class="card"><h3>限時動態空檔圖</h3><p class="sub">一鍵把本週、本月或自訂日期的空檔做成 9:16 圖片，直接發 IG／LINE 限動。</p><button class="btn" data-a="storyOpen">📸 匯出空檔圖</button></div><div class="card"><h3>分享預約連結</h3><p class="sub">把連結或 QR Code 放到 IG 簡介、限動、Google 商家、店內立牌，客人掃一下就能預約。</p>
  ${links.map(([t,u,s])=>`<div class="item"><div class="hd"><span class="t">${esc(t)}</span></div><p class="sub">${esc(s)}</p><div class="row" style="align-items:flex-start;gap:14px;margin-top:6px"><img class="qr" alt="${esc(t)} QR Code" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=${encodeURIComponent(u)}"><div style="flex:1;min-width:200px"><div class="copybox"><code>${esc(u)}</code></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="copy" data-v="${esc(u)}">複製連結</button><a class="btn sm ghost" href="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=20&data=${encodeURIComponent(u)}" target="_blank" rel="noopener">下載大張 QR Code</a></div></div></div></div>`).join('')}</div>
  <div class="card"><h3>貼文範本</h3><textarea id="promo-t" style="min-height:150px">${esc(txt)}</textarea><button class="btn" data-a="copyEl" data-v="promo-t">複製文字</button></div>
  <div class="card"><h3>回訪提醒名單</h3><p class="sub">超過 ${D.other.churn||30} 天沒回來的客人，可以私訊關心或提供回訪優惠。</p><button class="btn ghost" data-a="churnList">查看名單</button></div>`;
@@ -1014,6 +1116,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
+ storyOpen:()=>openStory(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
  copy:el=>copyText(el.dataset.v),copyEl:el=>copyText($(el.dataset.v).value),
