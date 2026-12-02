@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-02f';                         // 這版後台需要的後端版本
+const NEED='2026-12-02g';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -840,6 +840,7 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
   <div class="item">顧客在預約頁或 LINE 預約（不用付定金的服務）：<b>${all?'直接成立（已確認）':'先停在「待確認」，等你確認'}</b></div>
   <div class="item">顧客預約要付定金的服務（你有 ${pay} 個）：要在 ${D.deposit.hours} 小時內付定金；付完自動確認，沒付會自動取消、名額釋出</div>
   <div class="item">你在後台建的預約：<b>${all||yes(R['後台直接確認'])?'直接成立（已確認）':'先停在「待確認」'}</b>（建單時也可以自己選狀態）</div></div>
+  <div class="card"><h3>網頁預約</h3>${sw('rr-web',yes(R['網頁預約']),'開放客人在網頁上預約','關閉時，網頁只顯示作品照片、項目介紹和價目表，預約按鈕會改成「到 LINE 預約」，客人要在 LINE 聊天室預約。')}</div>
   <div class="card"><h3>預約要不要直接確認</h3>${sw('rr-all',all,'所有預約直接確認（含顧客自己在網頁／LINE 送出的）','開啟後，預約一建立就是「已確認」，不必你再按確認。')}${sw('rr-adm',yes(R['後台直接確認']),'只有你在後台建的預約直接確認','代客建單直接是「已確認」；顧客自己送出的仍是「待確認」等你過目。'+(all?'（上面已開啟，這顆暫時沒有作用）':''))}</div>
   <div class="card"><h3>顧客要不要選服務人員</h3>${[['可選','可以選，也可以不指定','顧客可以挑一位，也可以選「不指定」，由系統依排班安排一位有空的。'],['必選','一定要選一位','顧客在 LINE、預約頁都必須選一位，沒選就無法送出。'],['系統','顧客不選，由系統安排','顧客只選服務、日期、時段；你在後台建單仍可指定。']].map(([v,t,sub])=>`<label class="sw"><input type="radio" name="rr-staff" value="${v}" ${R['選人員模式']===v?'checked':''}><span><b>${t}</b><small>${sub}</small></span></label>`).join('')}<p class="sub">需要兩位以上服務人員才會讓顧客選。</p></div>
   <div class="card"><h3>全店同一時段最多同時接幾位</h3><p class="sub">所有服務加起來，同一個時段最多同時服務這麼多位顧客。適合床位或設備有限的店。留空＝不限制。只有「已確認」的預約會佔位置。</p><div class="row"><input id="rr-cap" type="number" min="1" value="${esc(R['同時段上限'])}" style="max-width:140px"><span>位</span></div></div>
@@ -875,7 +876,12 @@ VIEW.pay=()=>{const p=D.deposit,o=D.other;
  <div class="grid g3"><div><label for="k-mid">商店代號</label><input id="k-mid" autocomplete="off"></div><div><label for="k-key">HashKey（32 碼）</label><input id="k-key" type="password" autocomplete="off"></div><div><label for="k-iv">HashIV（16 碼）</label><input id="k-iv" type="password" autocomplete="off"></div></div>
  <label class="check"><input id="k-test" type="checkbox" ${D.cardTest?'checked':''}> 使用藍新測試環境（正式收款前請取消勾選）</label>
  <button class="btn wide" data-a="saveKeys" data-v="pay">儲存金鑰</button></div>`;};
-VIEW.noti=()=>`<div class="card"><h3>Email 通知（免費）</h3><p class="sub">有新預約、刷卡成功、客人填匯款後五碼、問題回報時會寄信到這裡。</p><label for="nt-mail">通知 Email</label><input id="nt-mail" type="email" value="${esc(D.other.email||'')}"><button class="btn wide" data-a="saveNoti">儲存</button></div>
+const MSG_INFO=[['confirm','店家確認預約','你按「確認預約」時'],['depositOk','收到轉帳定金','你按「已收到定金」時'],['cardOk','收到刷卡定金','客人線上刷卡成功時'],['remind','預約前一天提醒','每天晚上 8 點自動傳給隔天的客人'],['reschedule','預約改期','你修改預約日期或時間並勾選通知時'],['cancel','預約取消','你取消預約時；{定金說明} 會換成下面兩則之一'],['refundYes','定金退回（儲值金）','預約日 7 天前取消時插入'],['refundNo','定金不退（儲值金）','預約日 7 天內取消時插入'],['autoCancel','未付定金自動取消','超過付款時限系統自動取消時']];
+function msgsView(){if(!D.msgs)return `<div class="card"><h3>給客人的通知訊息</h3><p class="sub">後端還是舊版，更新後就能修改通知內容。</p></div>`;
+ return `<div class="card"><h3>給客人的通知訊息 <small>LINE 推播</small></h3><p class="sub">可以用的代入文字：{店名} {姓名} {日期} {時間} {項目} {定金} {地址} {電話}；各則另有 {金額} {餘額} {小時} {天數}。清空內容並儲存會恢復預設。</p>
+ ${MSG_INFO.map(([k,t,w])=>`<label for="msg-${k}"><b style="color:var(--ink)">${t}</b>・${w}</label><textarea id="msg-${k}" data-msg="${k}" style="min-height:${k.startsWith('refund')?70:110}px">${esc(D.msgs[k])}</textarea><div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-a="msgReset" data-v="${k}">恢復預設</button></div>`).join('')}
+ <button class="btn wide" data-a="saveMsgs">儲存通知訊息</button><p class="sub">儲值金到期提醒的內容在「會員與行銷 → 儲值金」修改；加好友歡迎訊息在「LINE 官方帳號 → LINE 設定」。LINE 免費方案每月 200 則推播。</p></div>`;}
+VIEW.noti=()=>msgsView()+`<div class="card"><h3>Email 通知（免費）</h3><p class="sub">有新預約、刷卡成功、客人填匯款後五碼、問題回報時會寄信到這裡。</p><label for="nt-mail">通知 Email</label><input id="nt-mail" type="email" value="${esc(D.other.email||'')}"><button class="btn wide" data-a="saveNoti">儲存</button></div>
  <div class="card"><h3>LINE 通知</h3><p>${D.owner?'✔ 已開啟':'未開啟'}</p><button class="btn ghost" data-a="go" data-v="line" data-s="lset">到 LINE 設定</button></div>
  <div class="card"><h3>給客人的自動通知</h3><p class="sub">預約前一天晚上 8 點自動傳提醒、超過定金時限自動取消，都在 setup 時建立好了。LINE 免費方案每月 200 則推播。</p></div>`;
 VIEW.stores=()=>`<div class="card"><h3>我的商店 <small>這台裝置記得的商店</small></h3>${stores.map((s,i)=>`<div class="item"><div class="hd"><span class="t">${esc(s.name)}</span>${i===cur?'<span class="tag s2">目前</span>':''}<span class="sp"></span>${i===cur?'':`<button class="btn sm" data-a="store" data-v="${i}">切換</button>`}<button class="btn sm ghost" data-a="storeRen" data-v="${i}">改名</button>${stores.length>1?`<button class="btn sm bad" data-a="storeDel" data-v="${i}">移除</button>`:''}</div>
@@ -994,6 +1000,8 @@ const ACT={
  checkout:el=>openCheckout(el.dataset.id),impOpen,impGo:el=>impGo(el),custCsv,
  saveNewTpl:()=>{MK().newTpl=$('tp-new').value;saveMk('已儲存');},
  depAll:()=>{const v=Math.max(0,+prompt('所有服務項目的定金統一設為多少元？（價格低於這個數字的項目，定金會設為 0）','800')||0);if(!v&&v!==0)return;D.services.forEach(x=>{x.deposit=x.price>=v?v:0;});U.dirty=true;render();toast('已套用，記得按「儲存全部」');},
+ saveMsgs:async()=>{const m={};document.querySelectorAll('[data-msg]').forEach(t=>m[t.dataset.msg]=t.value.trim()||D.msgDefault[t.dataset.msg]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);},
+ msgReset:el=>{const t=$('msg-'+el.dataset.v);if(t&&D.msgDefault)t.value=D.msgDefault[el.dataset.v];},
  saveFollow:()=>saveRules({'加好友歡迎':$('fw-on').checked,'加好友歡迎訊息':$('fw-msg').value}),
  saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
  clrEnd:()=>{$('rh-endd').value='';},
@@ -1003,7 +1011,7 @@ const ACT={
   if(per)o['每日營業時段']=D.rules['每日營業時段']||{};
   else Object.assign(o,{'可預約開始':$('rh-s').value,'可預約結束':$('rh-e').value,'休息開始':$('rh-bs').value,'休息結束':$('rh-be').value,'每週公休':[0,1,2,3,4,5,6].filter(k=>!document.querySelector(`[data-wd="${k}"]`).checked)});
   saveRules(o);},
- saveRules:()=>saveRules({'全部直接確認':$('rr-all').checked,'後台直接確認':$('rr-adm').checked,'選人員模式':(document.querySelector('[name=rr-staff]:checked')||{}).value,'同時段上限':$('rr-cap').value,'加購同分類':$('rr-acat').checked,'固定場次':$('rr-fix').checked,'固定場次時間':$('rr-fixt').value,'最後收客時間':$('rr-last').value,'結帳簽名':$('rr-sign').checked}),
+ saveRules:()=>saveRules({'全部直接確認':$('rr-all').checked,'後台直接確認':$('rr-adm').checked,'選人員模式':(document.querySelector('[name=rr-staff]:checked')||{}).value,'同時段上限':$('rr-cap').value,'加購同分類':$('rr-acat').checked,'固定場次':$('rr-fix').checked,'固定場次時間':$('rr-fixt').value,'最後收客時間':$('rr-last').value,'結帳簽名':$('rr-sign').checked,'網頁預約':$('rr-web').checked}),
  saveCollect:()=>saveRules({'網頁表單收資料':$('rc-web').checked,'收集Email':$('rc-mail').checked,'Email必填':$('rc-mreq').checked,'收集生日':$('rc-bday').checked,'收集性別':$('rc-gender').checked,'自訂欄位':$('rc-fields').value,'開場白開啟':$('rc-intro').checked,'個資開場白':$('rc-introt').value,'招呼語開啟':$('rc-greet').checked,'完成招呼語':$('rc-greett').value}),coGo:el=>coGo(el),sigClr:()=>{const c=$('sig');if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);U.signed=false;}},coWallAll:()=>{const v=coVals();$('co-w').value=Math.min(v.net-v.dep,MK().bal[U.edit.b.phone]||0);coCalc();},
  saveMk:()=>saveMk(),lvAdd:()=>{MK().levels.push({name:'新等級',spend:30000,count:0,disc:85});render();},lvDel:el=>{MK().levels.splice(+el.dataset.i,1);render();},
  planAdd:()=>{MK().plans.push({pay:3000,bonus:0});render();},planDel:el=>{MK().plans.splice(+el.dataset.i,1);render();},
