@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-04b';                         // 這版後台需要的後端版本
+const NEED='2026-12-09a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -303,6 +303,23 @@ function loginView(){
 /* ========== 彈出視窗 ========== */
 function openModal(title,body,foot){modal.innerHTML=`<div class="mask" data-a="closeModal"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh"><h2>${esc(title)}</h2><button class="x" data-a="closeModal" aria-label="關閉">×</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;document.body.style.overflow='hidden';}
 function closeModal(){modal.innerHTML='';document.body.style.overflow='';U.edit=null;}
+
+
+/* ========== 匯入舊系統預約 ========== */
+function openBkImport(){U.bkRows=null;openModal('匯入舊系統預約',`<p class="sub">選 VibeAI 匯出的預約 CSV（欄位：日期、開始、結束、姓名、暱稱、手機、服務、服務人員、金額、狀態、付款）。同一天、同時間、同手機的預約不會重複匯入，也不會傳 LINE 通知給客人。</p>
+ <label for="bki-file">選擇檔案</label><input id="bki-file" type="file" accept=".csv,.xlsx,.xls"><div id="bki-box" style="margin-top:10px"></div>`,`<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="bkiGo" id="bki-go" disabled>匯入</button>`);}
+async function bkiFile(el){const file=el.files[0],box=$('bki-box');if(!file)return;let rows=[];
+ try{await loadXlsx();const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name);const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^﻿/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));});}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 CSV 或 Excel</p>';return;}
+ const g=(r,...k)=>{for(const x of k)if(r[x]!=null&&String(r[x]).trim()!=='')return String(r[x]).trim();return'';};
+ U.bkRows=rows.map(r=>{let ph=g(r,'手機','電話').replace(/\D/g,'');if(/^9\d{8}$/.test(ph))ph='0'+ph;return{date:g(r,'日期'),start:g(r,'開始','開始時間'),end:g(r,'結束','結束時間'),name:g(r,'姓名','顧客'),nick:g(r,'暱稱','LINE名稱'),phone:ph,service:g(r,'服務','項目'),staff:g(r,'服務人員','人員'),price:g(r,'金額','實收','總價').replace(/[^\d]/g,''),status:g(r,'狀態'),pay:g(r,'付款','付款狀態')};}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
+ const n=U.bkRows.length,c={};U.bkRows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
+ box.innerHTML=n?`<p><b>讀到 ${n} 筆</b>（${Object.entries(c).map(([k,v])=>esc(k)+' '+v).join('、')}）</p><div class="tbl"><table><tr><th>日期</th><th>時間</th><th>顧客</th><th>服務</th><th>狀態</th></tr>${U.bkRows.slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.start)}</td><td>${esc(r.name)}<br><small>${esc(r.phone)}</small></td><td>${esc(r.service)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table></div>${n>8?`<p class="sub">…還有 ${n-8} 筆</p>`:''}`:'<p class="err">沒有讀到預約，請確認第一列是欄位名稱</p>';
+ $('bki-go').disabled=!n;}
+async function bkiGo(){if(!U.bkRows||!U.bkRows.length)return;const b=$('bki-go');b.disabled=true;b.textContent='匯入中…';
+ const r=await call('adminImportBookings',{rows:U.bkRows});
+ if(!r.ok){toast(r.error);b.disabled=false;b.textContent='匯入';return;}
+ $('bki-box').innerHTML=`<p class="ok">✅ 匯入 ${r.added} 筆${r.skipped?`，${r.skipped} 筆已存在或格式不對所以跳過`:''}</p>${r.unknown.length?`<p class="sub">這些服務名稱對不到你的服務項目，已照原名稱存入：${r.unknown.map(esc).join('、')}</p>`:''}`;
+ b.textContent='完成';reload(true);}
 
 /* ========== 空檔匯出（限時動態 9:16 PNG） ========== */
 function weekEnd(ds){return addDays(ds,6-wday(ds));}
@@ -482,7 +499,7 @@ VIEW.cal=()=>{
  const ym=U.cym,p=ym.split('-').map(Number),first=new Date(Date.UTC(p[0],p[1]-1,1)).getUTCDay(),last=new Date(Date.UTC(p[0],p[1],0)).getUTCDate();
  const live=D.bookings.filter(b=>b.status!=='已取消'&&(!U.cst||(U.cst==='-'?!b.staff:b.staff===U.cst)));
  const chips=`<div class="chips"><button class="chip ${!U.cst?'on':''}" data-a="set" data-k="cst" data-v="">全部</button>${D.staff.map(s=>`<button class="chip ${U.cst===s.id?'on':''}" data-a="set" data-k="cst" data-v="${esc(s.id)}" style="${U.cst===s.id?`background:${staffColor(s.id)};border-color:${staffColor(s.id)};color:#fff`:`border-color:${staffColor(s.id)}`}"><span style="color:${U.cst===s.id?'#fff':staffColor(s.id)}">●</span> ${esc(s.name)}</button>`).join('')}${D.staff.length&&D.bookings.some(b=>!b.staff&&b.status!=='已取消')?`<button class="chip ${U.cst==='-'?'on':''}" data-a="set" data-k="cst" data-v="-">未分派</button>`:''}</div>`;
- let h=`<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm" data-a="storyOpen">📸 匯出空檔圖（限時動態）</button></div>${D.staff.length?chips:`<p class="sub">新增服務人員後，這裡可以依人員篩選，預約也會用各自的顏色標示。<a href="#" data-a="go" data-v="svc" data-s="staff">前往員工管理</a></p>`}<div class="calh"><button class="icon" data-a="cmon" data-v="-1" aria-label="上個月">‹</button><b class="serif">${p[0]} 年 ${p[1]} 月</b><button class="icon" data-a="cmon" data-v="1" aria-label="下個月">›</button></div><div class="cal">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}`;
+ let h=`<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm ghost" data-a="bkImport">📥 匯入舊系統預約</button> <button class="btn sm" data-a="storyOpen">📸 匯出空檔圖（限時動態）</button></div>${D.staff.length?chips:`<p class="sub">新增服務人員後，這裡可以依人員篩選，預約也會用各自的顏色標示。<a href="#" data-a="go" data-v="svc" data-s="staff">前往員工管理</a></p>`}<div class="calh"><button class="icon" data-a="cmon" data-v="-1" aria-label="上個月">‹</button><b class="serif">${p[0]} 年 ${p[1]} 月</b><button class="icon" data-a="cmon" data-v="1" aria-label="下個月">›</button></div><div class="cal">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}`;
  for(let i=0;i<first;i++)h+='<div></div>';
  for(let i=1;i<=last;i++){const ds=ym+'-'+String(i).padStart(2,'0'),n=live.filter(b=>b.date===ds).length,o=effOpen(ds);
   const dl=live.filter(b=>b.date===ds),grp={};dl.forEach(b=>{const k=b.staff||'';grp[k]=(grp[k]||0)+1;});
@@ -1116,7 +1133,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
+ storyOpen:()=>openStory(),bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
  copy:el=>copyText(el.dataset.v),copyEl:el=>copyText($(el.dataset.v).value),
@@ -1203,6 +1220,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.a==='store'){switchStore(t.value);return;}
+ if(t.id==='bki-file'){bkiFile(t);return;}
  if(t.dataset.a==='lgstore'){cur=+t.value;U.err='';saveStores();render();return;}
  if(t.id==='rh-per'){D.rules['每日不同營業時間']=t.checked?'是':'否';const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{};if(t.checked&&!Object.keys(W).length)for(let k=0;k<7;k++)if(!(D.rules['每週公休']||[]).includes(k)){const R=D.rules;W[k]=R['休息開始']&&R['休息結束']?[[R['可預約開始'],R['休息開始']],[R['休息結束'],R['可預約結束']]]:[[R['可預約開始'],R['可預約結束']]];}render();return;}
  if(t.id==='rc-mail'){$('rc-mreq').disabled=!t.checked;if(!t.checked)$('rc-mreq').checked=false;return;}
