@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-10a';                         // 這版後台需要的後端版本
+const NEED='2026-12-10b';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -306,19 +306,20 @@ function closeModal(){modal.innerHTML='';document.body.style.overflow='';U.edit=
 
 
 /* ========== 匯入舊系統預約 ========== */
-function openBkImport(){U.bkRows=null;openModal('匯入舊系統預約',`<p class="sub">選 VibeAI 匯出的預約 CSV（欄位：日期、開始、結束、姓名、暱稱、手機、服務、服務人員、金額、狀態、付款）。同一天、同時間、同手機的預約不會重複匯入，也不會傳 LINE 通知給客人。</p>
- <label for="bki-file">選擇檔案</label><input id="bki-file" type="file" accept=".csv,.xlsx,.xls"><div id="bki-box" style="margin-top:10px"></div>`,`<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="bkiGo" id="bki-go" disabled>匯入</button>`);}
-async function bkiFile(el){const file=el.files[0],box=$('bki-box');if(!file)return;let rows=[];
- try{await loadXlsx();const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name);const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^﻿/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));});}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 CSV 或 Excel</p>';return;}
+function openBkImport(){U.bkRows=null;openModal('匯入舊系統預約',`<p class="sub">可以一次選多個檔案：預約 CSV（日期、開始、結束、姓名、手機、服務…）和休假 CSV（休假日期、休假開始、休假結束、原因）。已經匯入過的不會重複；舊系統改過時間的會自動更新，舊系統已經取消的會標成已取消。不會傳 LINE 通知給客人。</p>
+ <label for="bki-file">選擇檔案</label><input id="bki-file" type="file" accept=".csv,.xlsx,.xls" multiple><div id="bki-box" style="margin-top:10px"></div>`,`<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="bkiGo" id="bki-go" disabled>匯入</button>`);}
+async function bkiFile(el){const files=[...el.files],box=$('bki-box');if(!files.length)return;let rows=[];
+ try{await loadXlsx();for(const file of files){const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name);const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^\ufeff/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));});}}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 CSV 或 Excel</p>';return;}
+ U.bkBlocks=rows.filter(r=>r['休假日期']).map(r=>({date:String(r['休假日期']).trim(),start:String(r['休假開始']||'').trim(),end:String(r['休假結束']||'').trim(),reason:String(r['原因']||'').trim()}));rows=rows.filter(r=>!r['休假日期']);
  const g=(r,...k)=>{for(const x of k)if(r[x]!=null&&String(r[x]).trim()!=='')return String(r[x]).trim();return'';};
  U.bkRows=rows.map(r=>{let ph=g(r,'手機','電話').replace(/\D/g,'');if(/^9\d{8}$/.test(ph))ph='0'+ph;return{date:g(r,'日期'),start:g(r,'開始','開始時間'),end:g(r,'結束','結束時間'),name:g(r,'姓名','顧客'),nick:g(r,'暱稱','LINE名稱'),phone:ph,service:g(r,'服務','項目'),staff:g(r,'服務人員','人員'),price:g(r,'金額','實收','總價').replace(/[^\d]/g,''),status:g(r,'狀態'),pay:g(r,'付款','付款狀態')};}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
- const n=U.bkRows.length,c={};U.bkRows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
- box.innerHTML=n?`<p><b>讀到 ${n} 筆</b>（${Object.entries(c).map(([k,v])=>esc(k)+' '+v).join('、')}）</p><div class="tbl"><table><tr><th>日期</th><th>時間</th><th>顧客</th><th>服務</th><th>狀態</th></tr>${U.bkRows.slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.start)}</td><td>${esc(r.name)}<br><small>${esc(r.phone)}</small></td><td>${esc(r.service)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table></div>${n>8?`<p class="sub">…還有 ${n-8} 筆</p>`:''}`:'<p class="err">沒有讀到預約，請確認第一列是欄位名稱</p>';
- $('bki-go').disabled=!n;}
-async function bkiGo(){if(!U.bkRows||!U.bkRows.length)return;const b=$('bki-go');b.disabled=true;b.textContent='匯入中…';
- const r=await call('adminImportBookings',{rows:U.bkRows});
+ const n=U.bkRows.length,nb=U.bkBlocks.length,c={};U.bkRows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
+ box.innerHTML=(nb?`<p><b>休假 ${nb} 筆</b>（整天 ${U.bkBlocks.filter(b=>!b.start).length}、部分時段 ${U.bkBlocks.filter(b=>b.start).length}）</p>`:'')+(n?`<p><b>預約 ${n} 筆</b>（${Object.entries(c).map(([k,v])=>esc(k)+' '+v).join('、')}）</p><div class="tbl"><table><tr><th>日期</th><th>時間</th><th>顧客</th><th>服務</th><th>狀態</th></tr>${U.bkRows.slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.start)}</td><td>${esc(r.name)}<br><small>${esc(r.phone)}</small></td><td>${esc(r.service)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table></div>${n>8?`<p class="sub">…還有 ${n-8} 筆</p>`:''}`:(nb?'':'<p class="err">沒有讀到資料，請確認第一列是欄位名稱</p>'));
+ $('bki-go').disabled=!(n||nb);}
+async function bkiGo(){if(!(U.bkRows&&U.bkRows.length)&&!(U.bkBlocks&&U.bkBlocks.length))return;const b=$('bki-go');b.disabled=true;b.textContent='匯入中…';
+ const r=await call('adminImportBookings',{rows:U.bkRows||[],blocks:U.bkBlocks||[],sync:true});
  if(!r.ok){toast(r.error);b.disabled=false;b.textContent='匯入';return;}
- $('bki-box').innerHTML=`<p class="ok">✅ 匯入 ${r.added} 筆${r.skipped?`，${r.skipped} 筆已存在或格式不對所以跳過`:''}</p>${r.unknown.length?`<p class="sub">這些服務名稱對不到你的服務項目，已照原名稱存入：${r.unknown.map(esc).join('、')}</p>`:''}`;
+ $('bki-box').innerHTML=`<p class="ok">✅ 預約新增 ${r.added} 筆${r.updated?`、更新時間 ${r.updated} 筆`:''}${r.canceled?`、標成已取消 ${r.canceled} 筆`:''}${r.skipped?`、${r.skipped} 筆已存在所以跳過`:''}${(U.bkBlocks||[]).length?`<br>✅ 休假新增 ${r.blocks} 筆${r.blockSkipped?`、${r.blockSkipped} 筆已存在所以跳過`:''}`:''}</p>${r.unknown.length?`<p class="sub">這些服務名稱對不到你的服務項目，已照原名稱存入：${r.unknown.map(esc).join('、')}</p>`:''}`;
  b.textContent='完成';reload(true);}
 
 /* ========== 空檔匯出（限時動態 9:16 PNG） ========== */
