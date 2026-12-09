@@ -1016,6 +1016,7 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
   <div><label>休息開始時間</label>${hmSel('rh-bs',R['休息開始'],1)}<p class="sub">設定午休時間，該時段不可預約（選填）</p></div><div><label>休息結束時間</label>${hmSel('rh-be',R['休息結束'],1)}<p class="sub">休息結束後恢復可預約</p></div></div>
   <p class="sub">需要兩段以上的休息時間？可以，打開上面的多段休息開關。</p>`}
   <div class="grid g2"><div><label>預約時段間隔</label><select id="rh-step">${[30,60,90,120].map(x=>`<option value="${x}" ${+R['時段間隔']===x?'selected':''}>${x} 分鐘</option>`).join('')}</select><p class="sub">顧客可選擇的預約時間間隔</p></div>
+  <div><label for="rh-gap">每筆預約之間的間隔（整理時間）</label><select id="rh-gap">${[0,10,15,20,30,45,60].map(x=>`<option value="${x}" ${+(R['預約間隔分鐘']===''||R['預約間隔分鐘']==null?30:R['預約間隔分鐘'])===x?'selected':''}>${x?x+' 分鐘':'不用間隔'}</option>`).join('')}</select><p class="sub">例如間隔 30 分鐘：11:00 開始、做 180 分鐘到 14:00，下一位最早 14:30。前一位結束後、下一位開始前都會空出這段時間。</p></div>
   <div><label>可提前預約時間</label><div class="row"><input id="rh-adv" type="number" min="1" value="${esc(R['可提前數值'])}" style="flex:1"><select id="rh-unit" style="width:90px"><option ${R['可提前單位']==='月'?'selected':''}>月</option><option ${R['可提前單位']!=='月'?'selected':''}>天</option></select></div><p class="sub">顧客最多可提前 ${esc(R['可提前數值'])} ${R['可提前單位']==='月'?'個月':'天'}預約</p></div>
   <div><label>預約截止日期（選填）</label><div class="row"><input id="rh-endd" type="date" value="${esc(R['預約截止日期'])}" style="flex:1"><button class="btn sm ghost" data-a="clrEnd">清除</button></div><p class="sub">顧客最遠只能預約到 ${esc(lastDay(R))}（與提前天數限制取較早者）</p></div>
   <div><label>最快可預約（前置時間）</label><div class="row"><input id="rh-lead" type="number" min="0" max="30" value="${esc(R['最快幾天後']||0)}" style="flex:1"><span>天後</span></div><p class="sub">設 N 天 → 顧客最快只能預約「N 天後」的日期；設 0 = 當天即可預約。最多 30 天。</p></div>
@@ -1212,7 +1213,7 @@ const ACT={
  clrEnd:()=>{$('rh-endd').value='';},
  segAdd:el=>{const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{},k=el.dataset.v;(W[k]=W[k]||[]).push(W[k].length?['15:00','20:00']:[D.rules['可預約開始']||'11:00',D.rules['可預約結束']||'20:00']);render();},
  segDel:el=>{const[k,j]=el.dataset.v.split(':');D.rules['每日營業時段'][k].splice(+j,1);render();},
- saveHours:()=>{const per=$('rh-per').checked,o={'每日不同營業時間':per,'時段間隔':$('rh-step').value,'可提前數值':$('rh-adv').value,'可提前單位':$('rh-unit').value,'預約截止日期':$('rh-endd').value,'最快幾天後':$('rh-lead').value,'當天提前小時':$('rh-hrs').value};
+ saveHours:()=>{const per=$('rh-per').checked,o={'每日不同營業時間':per,'時段間隔':$('rh-step').value,'預約間隔分鐘':$('rh-gap').value,'可提前數值':$('rh-adv').value,'可提前單位':$('rh-unit').value,'預約截止日期':$('rh-endd').value,'最快幾天後':$('rh-lead').value,'當天提前小時':$('rh-hrs').value};
   if(per)o['每日營業時段']=D.rules['每日營業時段']||{};
   else Object.assign(o,{'可預約開始':$('rh-s').value,'可預約結束':$('rh-e').value,'休息開始':$('rh-bs').value,'休息結束':$('rh-be').value,'每週公休':[0,1,2,3,4,5,6].filter(k=>!document.querySelector(`[data-wd="${k}"]`).checked)});
   saveRules(o);},
