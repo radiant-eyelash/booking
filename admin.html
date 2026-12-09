@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-09c';                         // 這版後台需要的後端版本
+const NEED='2026-12-10a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -954,7 +954,16 @@ VIEW.lset=()=>`<div class="card"><h3>連線狀態</h3>
  <div class="card"><h3>老闆的 LINE 通知</h3><p>${D.owner?'✔ 已開啟：有新預約時也會傳 LINE 給你（會用掉訊息額度）。':'目前只用 Email 通知。'}</p>
  ${U.ownerCode?`<div class="card" style="background:#fbf3e3;margin:8px 0"><p style="margin:0">用你自己的手機 LINE，傳這句話給官方帳號：</p><p style="font-size:28px;font-weight:700;letter-spacing:2px;margin:8px 0">老闆 ${esc(U.ownerCode)}</p><p class="sub" style="margin:0">10 分鐘內有效。傳完收到「設定完成」後，按下面「重新整理」就會顯示已開啟。</p></div>`:''}
  <div class="row">${D.owner?'<button class="btn ghost" data-a="ownerOff">停止傳 LINE 給我</button>':''}<button class="btn" data-a="ownerCode">${D.owner?'改成別的 LINE 接收':'用 LINE 通知我'}</button>${U.ownerCode?'<button class="btn ghost" data-a="ownerRe">重新整理</button>':''}</div></div>`;
-VIEW.bot=()=>`<div class="card"><h3>聊天室預約</h3><p>Webhook 開啟後，客人在聊天室就能完成預約，機器人回覆不算 LINE 免費訊息額度。</p>
+const DONE_ROWS=[['id','編號'],['svc','項目'],['add','加購'],['staff','服務人員'],['time','時間'],['name','姓名'],['phone','手機'],['price','總價'],['deposit','定金'],['status','狀態']];
+function doneCard(){const m=D.msgs||{},sh=String(m.doneShow||'').split(',');
+ return `<div class="card"><h3>預約完成訊息</h3><p class="sub">客人在 LINE 聊天室預約送出後收到的卡片。可以用 {店名} {姓名} {項目} {日期} {時間} {編號}。</p>
+ <div class="grid g2"><div><label for="dn-title">卡片最上方標題</label><input id="dn-title" maxlength="40" value="${esc(m.doneTitle||'')}"></div><div><label for="dn-head">大標題</label><input id="dn-head" maxlength="40" value="${esc(m.doneHead||'')}"></div></div>
+ <label>要顯示的資料</label><div class="chips">${DONE_ROWS.map(([k,t])=>`<label class="check" style="margin-right:12px"><input type="checkbox" data-done="${k}" ${sh.includes(k)?'checked':''}> ${t}</label>`).join('')}</div>
+ <label for="dn-note">下方補充文字（留空就不顯示）</label><textarea id="dn-note" maxlength="400" style="min-height:90px" placeholder="例如：請提前 5 分鐘到店，如需改期請提前 2 天告知 🙏">${esc(m.doneNote||'')}</textarea>
+ <label for="dn-btn">按鈕文字（留空就不顯示按鈕）</label><input id="dn-btn" maxlength="20" value="${esc(m.doneBtn||'')}">
+ <p class="sub">付定金的預約，卡片下方還會自動加上匯款資料或刷卡按鈕。</p>
+ <div class="row"><button class="btn" data-a="saveDone">儲存</button><button class="btn ghost" data-a="resetDone">恢復預設</button></div></div>`;}
+VIEW.bot=()=>doneCard()+`<div class="card"><h3>聊天室預約</h3><p>Webhook 開啟後，客人在聊天室就能完成預約，機器人回覆不算 LINE 免費訊息額度。</p>
  <table class="t"><tr><th>客人輸入或按選單</th><th>機器人會</th></tr><tr><td>預約、立即預約</td><td>依序選項目 → 加購 → ${D.sys.chooseStaff?'人員 → ':''}日期 → 時間 → 姓名手機 → 確認</td></tr><tr><td>我的預約</td><td>列出近期預約</td></tr><tr><td>會員、會員中心</td><td>顯示會員卡</td></tr><tr><td>後五碼 12345</td><td>登記匯款後五碼並通知你</td></tr></table>
  <p class="sub">其他訊息機器人不會回，留給你在 LINE 官方帳號後台手動回覆。記得把官方帳號的「自動回應訊息」關掉，避免重複回覆。</p></div>
  <div class="card"><h3>讓客人指定人員</h3><label class="check"><input type="checkbox" data-a="sysToggle" data-v="chooseStaff" ${D.sys.chooseStaff?'checked':''}> 預約時讓客人選服務人員（需要兩位以上人員）</label></div>`;
@@ -1135,7 +1144,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ storyOpen:()=>openStory(),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
@@ -1186,7 +1195,7 @@ const ACT={
  catMove:async el=>{const L=catList(),i=+el.dataset.i,j=i+(+el.dataset.v);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];await saveCats(L);},
  saveNewTpl:()=>{MK().newTpl=$('tp-new').value;saveMk('已儲存');},
  depAll:()=>{const v=Math.max(0,+prompt('所有服務項目的定金統一設為多少元？（價格低於這個數字的項目，定金會設為 0）','800')||0);if(!v&&v!==0)return;D.services.forEach(x=>{x.deposit=x.price>=v?v:0;});U.dirty=true;render();toast('已套用，記得按「儲存全部」');},
- saveMsgs:async()=>{const m={};document.querySelectorAll('[data-msg]').forEach(t=>m[t.dataset.msg]=t.value.trim()||D.msgDefault[t.dataset.msg]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);},
+ saveMsgs:async()=>{const m=Object.assign({},D.msgs);document.querySelectorAll('[data-msg]').forEach(t=>m[t.dataset.msg]=t.value.trim()||D.msgDefault[t.dataset.msg]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存');reload(true);}else toast(r.error);},
  msgReset:el=>{const t=$('msg-'+el.dataset.v);if(t&&D.msgDefault)t.value=D.msgDefault[el.dataset.v];},
  saveFollow:()=>saveRules({'加好友歡迎':$('fw-on').checked,'加好友歡迎訊息':$('fw-msg').value}),
  saveBase:()=>saveShop((s,p,o)=>{o.churn=$('sy-churn').value;o.bookUrl=$('sy-book').value.trim();o.liff=$('sy-liff').value.trim();}),
