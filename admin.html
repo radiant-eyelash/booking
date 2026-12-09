@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-09b';                         // 這版後台需要的後端版本
+const NEED='2026-12-09c';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://sr850769-bit.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -941,7 +941,8 @@ VIEW.lset=()=>`<div class="card"><h3>連線狀態</h3>
  <p>${D.lineReady?'<span class="ok-t">✔ 已設定 Messaging API 權杖</span>':'<span class="bad-t">✘ 還沒設定 Messaging API 權杖</span>'}</p>
  <p>${D.loginChannel?`<span class="ok-t">✔ LINE 登入頻道：${esc(D.loginChannel)}</span>`:'<span class="bad-t">✘ 還沒設定 LINE 登入頻道</span>'}</p>
  <label>Webhook 網址（貼到 LINE Developers → Messaging API → Webhook URL，並開啟 Use webhook）</label><div class="copybox"><code>${esc(D.webhook||'')}</code><button class="btn sm" data-a="copy" data-v="${esc(D.webhook||'')}">複製</button></div>
- <label>LIFF 網址</label><div class="copybox"><code>${esc(liffUrl()||'（未設定）')}</code></div><p class="sub">LIFF 網址在「系統設定 → 店家設定」修改。</p></div>
+ <label>LIFF 網址</label><div class="copybox"><code>${esc(liffUrl()||'（未設定）')}</code></div><p class="sub">LIFF 網址在「系統設定 → 店家設定」修改。</p>
+ <button class="btn ghost" data-a="lineCheck">🔍 檢查 LINE 連線</button><div id="lc-out" style="margin-top:8px"></div></div>
  ${D.rules?`<div class="card"><h3>加好友與歡迎訊息</h3>
  ${sw('fw-on',D.rules['加好友歡迎']!=='否','顧客加好友時自動傳歡迎訊息並請他綁定會員','新好友會收到歡迎訊息和「填寫會員資料」按鈕，留下姓名和手機就完成綁定；已綁定的老顧客重新加好友，會收到「歡迎回來」和儲值金、點數資訊。')}
  <label for="fw-msg">歡迎訊息（可用 {顧客名稱}、{店名}）</label><textarea id="fw-msg" style="min-height:140px">${esc(D.rules['加好友歡迎訊息'])}</textarea>
@@ -1134,7 +1135,8 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
+ storyOpen:()=>openStory(),lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
  copy:el=>copyText(el.dataset.v),copyEl:el=>copyText($(el.dataset.v).value),
