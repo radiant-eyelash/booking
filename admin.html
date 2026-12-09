@@ -162,7 +162,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-10b';                         // 這版後台需要的後端版本
+const NEED='2026-12-10c';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -242,7 +242,7 @@ async function call(action,data){
   return j;
  }catch(e){return{ok:false,error:'連不到這間店的後端，請檢查網址或網路'};}
 }
-async function reload(quiet){const r=await call('adminData');if(r.ok){D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
+async function reload(quiet){const r=await call('adminData');if(r.ok){D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';if(U.cym&&U.cym+'-01'<addDays(D.today,-60))setTimeout(()=>loadOlder(U.cym+'-01'),0);}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
 async function login(){
  const pw=$('lg-pw').value,sel=$('lg-store');if(sel)cur=+sel.value;
  store().pw=pw;store().remember=$('lg-rem').checked;U.busy=true;U.err='';render();
@@ -305,6 +305,14 @@ function openModal(title,body,foot){modal.innerHTML=`<div class="mask" data-a="c
 function closeModal(){modal.innerHTML='';document.body.style.overflow='';U.edit=null;}
 
 
+/* ========== 補抓 60 天以前的資料（行事曆往前翻時） ========== */
+async function loadOlder(from){
+ D.loadedFrom=D.loadedFrom||addDays(D.today,-60);
+ if(from>=D.loadedFrom||U.olderBusy)return;
+ U.olderBusy=true;const to=addDays(D.loadedFrom,-1);
+ try{const r=await call('adminRange',{from,to});if(r.ok){const ids=new Set(D.bookings.map(b=>b.id));D.bookings=D.bookings.concat(r.bookings.filter(b=>!ids.has(b.id)));const bi=new Set((D.blocks||[]).map(b=>b.id));D.blocks=(D.blocks||[]).concat((r.blocks||[]).filter(b=>!bi.has(b.id)));D.loadedFrom=from;render();}}
+ finally{U.olderBusy=false;}
+}
 /* ========== 匯入舊系統預約 ========== */
 function openBkImport(){U.bkRows=null;openModal('匯入舊系統預約',`<p class="sub">可以一次選多個檔案：預約 CSV（日期、開始、結束、姓名、手機、服務…）和休假 CSV（休假日期、休假開始、休假結束、原因）。已經匯入過的不會重複；舊系統改過時間的會自動更新，舊系統已經取消的會標成已取消。不會傳 LINE 通知給客人。</p>
  <label for="bki-file">選擇檔案</label><input id="bki-file" type="file" accept=".csv,.xlsx,.xls" multiple><div id="bki-box" style="margin-top:10px"></div>`,`<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="bkiGo" id="bki-go" disabled>匯入</button>`);}
@@ -479,6 +487,7 @@ VIEW.dash=()=>{
 /* ---- 預約列表 ---- */
 VIEW.list=()=>{
  const t=D.today,q=U.q.trim();
+ if((U.br==='past'||q)&&(D.loadedFrom||addDays(t,-60))>'2020-01-01')setTimeout(()=>loadOlder('2020-01-01'),0);
  let l=D.bookings.slice();
  if(U.br==='today')l=l.filter(b=>b.date===t);else if(U.br==='up')l=l.filter(b=>b.date>=t);else if(U.br==='past')l=l.filter(b=>b.date<t);
  if(U.bs)l=l.filter(b=>b.status===U.bs);
@@ -1144,7 +1153,7 @@ const ACT={
  set:el=>{U[el.dataset.k]=el.dataset.v;render();},
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
- cmon:el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();},cday:el=>{U.cday=el.dataset.v;render();},
+ cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
  storyOpen:()=>openStory(),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
