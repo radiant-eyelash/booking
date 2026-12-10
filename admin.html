@@ -163,7 +163,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-11a';                         // 這版後台需要的後端版本
+const NEED='2026-12-11b';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -403,8 +403,9 @@ async function drawStory(days,a,b,g){
  const SER='"Noto Serif TC","Noto Sans TC",serif',INK='#3b3930',SUB='#857d6d',LINE='rgba(120,112,96,.45)',TAG='rgba(205,199,186,.75)',GOLD='#b8955a';
  const all=[g.title,g.note,g.foot,'日一二三四五六週休滿已約公可開始預時間為～月'].join('')+days.map(d=>d.times.join('')).join('')+'0123456789/:~+個';
  try{await Promise.all(['700','500'].map(w=>document.fonts.load(`${w} 40px "Noto Serif TC"`,all)));}catch(e){}
- const bg=await loadImg('assets/story-bg.jpg?v=1');
- x.drawImage(bg,0,0,W,H);
+ // 背景透明，只畫店標（PNG 會保留透明）
+ const logo=await loadImg('assets/story-logo.png?v=2').catch(()=>null);
+ if(logo)x.drawImage(logo,(W-logo.width)/2-10,40);
  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();};
  const PX=56,PY=430,PW=W-PX*2,PH=1330;
  x.save();x.shadowColor='rgba(80,70,50,.10)';x.shadowBlur=30;rr(PX,PY,PW,PH,18);x.fillStyle='rgba(253,251,247,.86)';x.fill();x.restore();
@@ -953,7 +954,11 @@ function openCheckout(id){
  <div class="grid g2"><div><label for="co-price">金額${basePrice<b.price?'（有儲值金，已套用會員價）':''}</label><input id="co-price" data-co type="number" min="0" value="${basePrice}"></div><div><label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="${Math.round(basePrice*(100-lv.disc)/100)}"></div></div>
  ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
  ${m.points.on!==false&&(m.pts[p]||0)>0?`<label for="co-pt">使用點數（有 ${m.pts[p]} 點，1 點 = ${money(m.points.value)}）</label><input id="co-pt" data-co type="number" min="0" max="${m.pts[p]}" value="0">`:''}
- ${(m.bal[p]||0)>0?`<label for="co-w">使用儲值金（餘額 ${money(m.bal[p])}）</label><input id="co-w" data-co type="number" min="0" max="${m.bal[p]}" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>`:''}
+ <div class="card" style="background:var(--soft);padding:10px 12px;margin:12px 0"><b>顧客現場儲值</b>（選填）
+ ${m.plans.length?`<div class="chips" style="margin-top:6px">${m.plans.map(x=>`<button class="chip" data-a="coPlan" data-pay="${x.pay}" data-bonus="${x.bonus}">儲 ${money(x.pay)}${x.bonus?' 送 '+money(x.bonus):''}</button>`).join('')}</div>`:''}
+ <div class="grid g2"><div><label for="co-tu">儲值實收</label><input id="co-tu" data-co type="number" min="0" value="0"></div><div><label for="co-tb">贈送金額</label><input id="co-tb" data-co type="number" min="0" value="0"></div></div></div>
+ <label for="co-w">用儲值金支付（目前餘額 ${money(m.bal[p]||0)}<span id="co-wav"></span>）</label><input id="co-w" data-co type="number" min="0" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>
+ <p class="sub">用儲值金支付時，結帳完成會自動傳 LINE 告訴客人這次扣了多少、還剩多少。</p>
  ${D.addons.filter(a=>a.on).length?`<label>加購項目</label><div style="border:1px solid var(--line);border-radius:12px;padding:2px 10px;background:#fff">${D.addons.filter(a=>a.on).map(a=>`<label class="check" style="margin:8px 0"><input type="checkbox" data-coadd="${esc(a.name)}" data-p="${vip&&a.member>0?a.member:a.price}" ${(b.addons||'').split('、').includes(a.name)?'checked':''}> ${esc(a.name)}（${money(vip&&a.member>0?a.member:a.price)}）</label>`).join('')}</div>`:''}
  <label for="co-m">現場付款方式</label><select id="co-m"><option>現金</option><option>刷卡</option><option>轉帳</option><option>LINE Pay</option><option>其他</option></select>
  <label for="co-n">店內備註（只有店家看得到，客人看不到）</label><input id="co-n">
@@ -968,15 +973,17 @@ function sigData(){const c=$('sig');if(!c||!U.signed)return'';const o=document.c
 function coVals(){const g=id=>$(id)?Math.max(0,Math.round(+$(id).value||0)):0,m=MK(),sel=$('co-tk'),opt=sel&&sel.selectedOptions[0];
  const price=g('co-price'),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):+opt.dataset.pct>0?Math.round((price-disc)*(+opt.dataset.pct)/100):Math.min(price-disc,+opt.dataset.amt);}
  if($('co-tvw'))$('co-tvw').style.display=opt&&opt.dataset.type==='計次券'?'':'none';
- const pts=Math.min(g('co-pt'),m.pts[U.edit.b.phone]||0),pm=Math.min(price-disc-tv,pts*(m.points.value||0)),net=price-disc-tv-pm,w=Math.min(net,g('co-w'),m.bal[U.edit.b.phone]||0),dep=Math.min(U.edit.dep,net),cash=Math.max(0,net-w-dep);
- return{price,disc,tv,pts,pm,net,w,dep,cash,ticket:opt&&opt.value||''};}
+ const tu=g('co-tu'),tb=g('co-tb'),avail=(m.bal[U.edit.b.phone]||0)+tu+tb;
+ const pts=Math.min(g('co-pt'),m.pts[U.edit.b.phone]||0),pm=Math.min(price-disc-tv,pts*(m.points.value||0)),net=price-disc-tv-pm,dep=Math.min(U.edit.dep,net),w=Math.min(net-dep,g('co-w'),avail),cash=Math.max(0,net-w-dep)+tu;
+ if($('co-wav'))$('co-wav').textContent=tu||tb?`，加上這次儲值共 ${money(avail)}`:'';
+ return{price,disc,tv,pts,pm,net,w,dep,cash,tu,tb,avail,ticket:opt&&opt.value||''};}
 function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().points.per||100;
  el.innerHTML=`<div class="hb" style="grid-template-columns:1fr auto"><span>金額</span><b>${money(v.price)}</b></div>${v.disc?`<div class="hb" style="grid-template-columns:1fr auto"><span>折扣</span><span>-${money(v.disc)}</span></div>`:''}${v.tv?`<div class="hb" style="grid-template-columns:1fr auto"><span>票券</span><span>-${money(v.tv)}</span></div>`:''}${v.pm?`<div class="hb" style="grid-template-columns:1fr auto"><span>點數 ${v.pts} 點</span><span>-${money(v.pm)}</span></div>`:''}
- <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
+ <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.tu||v.tb?`<div class="hb" style="grid-template-columns:1fr auto"><span>現場儲值${v.tb?`（另送 ${money(v.tb)}）`:''}</span><span>+${money(v.tu)}</span></div>`:''}${v.w||v.tu||v.tb?`<p class="sub" style="margin:4px 0">結帳後儲值金餘額：${money(v.avail-v.w)}</p>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:document.querySelector('[data-coadd]')?[...document.querySelectorAll('[data-coadd]:checked')].map(x=>x.dataset.coadd):undefined});
- if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
+ const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,topup:v.tu,topBonus:v.tb,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:document.querySelector('[data-coadd]')?[...document.querySelectorAll('[data-coadd]:checked')].map(x=>x.dataset.coadd):undefined});
+ if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}${r.lineSent?'，已傳 LINE 通知客人':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
 
 /* ---- LINE 設定 ---- */
 VIEW.lset=()=>`<div class="card"><h3>連線狀態</h3>
@@ -1099,7 +1106,7 @@ VIEW.pay=()=>{const p=D.deposit,o=D.other;
  <div class="grid g3"><div><label for="k-mid">商店代號</label><input id="k-mid" autocomplete="off"></div><div><label for="k-key">HashKey（32 碼）</label><input id="k-key" type="password" autocomplete="off"></div><div><label for="k-iv">HashIV（16 碼）</label><input id="k-iv" type="password" autocomplete="off"></div></div>
  <label class="check"><input id="k-test" type="checkbox" ${D.cardTest?'checked':''}> 使用藍新測試環境（正式收款前請取消勾選）</label>
  <button class="btn wide" data-a="saveKeys" data-v="pay">儲存金鑰</button></div>`;};
-const MSG_INFO=[['confirm','店家確認預約','你按「確認預約」時'],['depositOk','收到轉帳定金','你按「已收到定金」時'],['cardOk','收到刷卡定金','客人線上刷卡成功時'],['remind','預約前一天提醒','每天晚上 8 點自動傳給隔天的客人'],['reschedule','預約改期','你修改預約日期或時間並勾選通知時'],['cancel','預約取消','你取消預約時；{定金說明} 會換成下面兩則之一'],['refundYes','定金退回（儲值金）','預約日 7 天前取消時插入'],['refundNo','定金不退（儲值金）','預約日 7 天內取消時插入'],['autoCancel','未付定金自動取消','超過付款時限系統自動取消時'],['free','近七日空檔','客人按選單「空檔時間」或在聊天室輸入「空檔」時；{期間} {空檔} 會自動換成日期和時間'],['care','售後關心＋補睫方案','結帳後滿 48 小時自動傳；{補睫期限} 是結帳日起第 14 天']];
+const MSG_INFO=[['confirm','店家確認預約','你按「確認預約」時'],['depositOk','收到轉帳定金','你按「已收到定金」時'],['cardOk','收到刷卡定金','客人線上刷卡成功時'],['remind','預約前一天提醒','每天晚上 8 點自動傳給隔天的客人'],['reschedule','預約改期','你修改預約日期或時間並勾選通知時'],['cancel','預約取消','你取消預約時；{定金說明} 會換成下面兩則之一'],['refundYes','定金退回（儲值金）','預約日 7 天前取消時插入'],['refundNo','定金不退（儲值金）','預約日 7 天內取消時插入'],['autoCancel','未付定金自動取消','超過付款時限系統自動取消時'],['free','近七日空檔','客人按選單「空檔時間」或在聊天室輸入「空檔」時；{期間} {空檔} 會自動換成日期和時間'],['walletPay','儲值金扣款通知','結帳時用儲值金支付，完成後自動傳；可用 {日期} {項目} {金額} {餘額} {儲值說明}'],['care','售後關心＋補睫方案','結帳後滿 48 小時自動傳；{補睫期限} 是結帳日起第 14 天']];
 function msgsView(){if(!D.msgs)return `<div class="card"><h3>給客人的通知訊息</h3><p class="sub">後端還是舊版，更新後就能修改通知內容。</p></div>`;
  return `<div class="card"><h3>給客人的通知訊息 <small>LINE 推播</small></h3><p class="sub">可以用的代入文字：{店名} {姓名} {日期} {時間} {項目} {定金} {地址} {電話}；各則另有 {金額} {餘額} {小時} {天數} {期間} {空檔} {補睫期限}。清空內容並儲存會恢復預設。</p>
  ${MSG_INFO.map(([k,t,w])=>`<label for="msg-${k}"><b style="color:var(--ink)">${t}</b>・${w}</label><textarea id="msg-${k}" data-msg="${k}" style="min-height:${k.startsWith('refund')?70:k==='care'?320:110}px">${esc(D.msgs[k])}</textarea><div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-a="msgReset" data-v="${k}">恢復預設</button></div>`).join('')}
@@ -1252,7 +1259,7 @@ const ACT={
   else Object.assign(o,{'可預約開始':$('rh-s').value,'可預約結束':$('rh-e').value,'休息開始':$('rh-bs').value,'休息結束':$('rh-be').value,'每週公休':[0,1,2,3,4,5,6].filter(k=>!document.querySelector(`[data-wd="${k}"]`).checked)});
   saveRules(o);},
  saveRules:()=>saveRules({'全部直接確認':$('rr-all').checked,'後台直接確認':$('rr-adm').checked,'選人員模式':(document.querySelector('[name=rr-staff]:checked')||{}).value,'同時段上限':$('rr-cap').value,'加購同分類':$('rr-acat').checked,'固定場次':$('rr-fix').checked,'固定場次時間':$('rr-fixt').value,'最後收客時間':$('rr-last').value,'結帳簽名':$('rr-sign').checked,'網頁預約':$('rr-web').checked}),
- saveCollect:()=>saveRules({'網頁表單收資料':$('rc-web').checked,'收集Email':$('rc-mail').checked,'Email必填':$('rc-mreq').checked,'收集生日':$('rc-bday').checked,'收集性別':$('rc-gender').checked,'自訂欄位':$('rc-fields').value,'開場白開啟':$('rc-intro').checked,'個資開場白':$('rc-introt').value,'招呼語開啟':$('rc-greet').checked,'完成招呼語':$('rc-greett').value}),coGo:el=>coGo(el),sigClr:()=>{const c=$('sig');if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);U.signed=false;}},coWallAll:()=>{const v=coVals();$('co-w').value=Math.min(v.net-v.dep,MK().bal[U.edit.b.phone]||0);coCalc();},
+ saveCollect:()=>saveRules({'網頁表單收資料':$('rc-web').checked,'收集Email':$('rc-mail').checked,'Email必填':$('rc-mreq').checked,'收集生日':$('rc-bday').checked,'收集性別':$('rc-gender').checked,'自訂欄位':$('rc-fields').value,'開場白開啟':$('rc-intro').checked,'個資開場白':$('rc-introt').value,'招呼語開啟':$('rc-greet').checked,'完成招呼語':$('rc-greett').value}),coGo:el=>coGo(el),sigClr:()=>{const c=$('sig');if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);U.signed=false;}},coWallAll:()=>{const v=coVals();$('co-w').value=Math.max(0,Math.min(v.net-v.dep,v.avail));coCalc();},coPlan:el=>{$('co-tu').value=el.dataset.pay;$('co-tb').value=el.dataset.bonus||0;coCalc();},
  saveMk:()=>saveMk(),lvAdd:()=>{MK().levels.push({name:'新等級',spend:30000,count:0,disc:85});render();},lvDel:el=>{MK().levels.splice(+el.dataset.i,1);render();},
  planAdd:()=>{MK().plans.push({pay:3000,bonus:0});render();},planDel:el=>{MK().plans.splice(+el.dataset.i,1);render();},
  plan:el=>{$('wa-t').value='儲值';$('wa-a').value=el.dataset.pay;$('wa-b').value=el.dataset.bonus;},
