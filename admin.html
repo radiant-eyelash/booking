@@ -80,6 +80,7 @@ textarea{min-height:90px;resize:vertical}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px;min-height:36px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.line-btn{background:#06C755!important;color:#fff!important;border-color:#06C755!important}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-size:15px}.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--gold)}
@@ -162,7 +163,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-10f';                         // 這版後台需要的後端版本
+const NEED='2026-12-11a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -313,21 +314,38 @@ async function loadOlder(from){
  try{const r=await call('adminRange',{from,to});if(r.ok){const ids=new Set(D.bookings.map(b=>b.id));D.bookings=D.bookings.concat(r.bookings.filter(b=>!ids.has(b.id)));const bi=new Set((D.blocks||[]).map(b=>b.id));D.blocks=(D.blocks||[]).concat((r.blocks||[]).filter(b=>!bi.has(b.id)));D.loadedFrom=from;render();}}
  finally{U.olderBusy=false;}
 }
+/* ========== 後台傳 LINE 給顧客 ========== */
+function openLineMsg(phone,name,bkId){
+ const b=bkId?D.bookings.find(x=>x.id===bkId):null;U.lm={phone,name};
+ const T=[['提醒',b?`${name} 您好，提醒您 ${nice(b.date)} ${b.start} 的預約（${b.service}），期待見到您 💕`:''],['改期詢問',b?`${name} 您好，想跟您確認 ${nice(b.date)} ${b.start} 的預約時間是否需要調整呢？`:''],['感謝',`${name} 您好，謝謝您的光臨 💕 有任何問題都歡迎隨時留言給我們！`]].filter(x=>x[1]);
+ openModal('傳 LINE 給 '+name,`<div class="chips">${T.map((t,i)=>`<button class="chip" data-a="lmTpl" data-i="${i}">${esc(t[0])}</button>`).join('')}</div>
+ <label for="lm-text">訊息內容</label><textarea id="lm-text" maxlength="2000" style="min-height:140px" placeholder="輸入要傳給 ${esc(name)} 的訊息"></textarea>
+ <p class="sub">會用官方帳號傳到客人的 LINE。客人回覆的訊息請到 LINE 官方帳號的聊天室查看。</p><div id="lm-err" class="err"></div>`,
+ `<div class="row end"><a class="btn ghost" href="https://chat.line.biz/" target="_blank" rel="noopener">開啟 LINE 聊天室</a><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="lmSend">傳送</button></div>`);
+ U.lmT=T;
+}
+async function lmSend(el){const t=$('lm-text').value.trim();if(!t){$('lm-err').textContent='請輸入訊息';return;}el.disabled=true;el.innerHTML=spin;
+ const r=await call('adminPush',{phone:U.lm.phone,text:t});if(r.ok){closeModal();toast('已傳送給 '+U.lm.name);return;}el.disabled=false;el.textContent='傳送';$('lm-err').textContent=r.error||'傳送失敗';}
+
+function wSyncHtml(r){return `<p class="ok">✅ 儲值金核對完成：核對 ${r.checked} 位，${r.changed.length?`有 ${r.changed.length} 位餘額不同、已改成跟舊系統一樣`:'全部都一致'}${r.newCustomers?`；新增顧客 ${r.newCustomers} 位`:''}</p>${r.changed.length?`<div class="tbl"><table><tr><th>顧客</th><th>原本</th><th>改成</th></tr>${r.changed.map(x=>`<tr><td>${esc(x.name)}<br><small>${esc(x.phone)}</small></td><td>${money(x.before)}</td><td><b>${money(x.after)}</b></td></tr>`).join('')}</table></div>`:''}`;}
 /* ========== 匯入舊系統預約 ========== */
 function openBkImport(){U.bkRows=null;openModal('匯入舊系統預約',`<p class="sub">可以一次選多個檔案：預約 CSV（日期、開始、結束、姓名、手機、服務…）和休假 CSV（休假日期、休假開始、休假結束、原因）。已經匯入過的不會重複；舊系統改過時間的會自動更新，舊系統已經取消的會標成已取消。不會傳 LINE 通知給客人。</p>
  <label for="bki-file">選擇檔案</label><input id="bki-file" type="file" accept=".csv,.xlsx,.xls" multiple><div id="bki-box" style="margin-top:10px"></div>`,`<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="bkiGo" id="bki-go" disabled>匯入</button>`);}
 async function bkiFile(el){const files=[...el.files],box=$('bki-box');if(!files.length)return;let rows=[];
  try{await loadXlsx();for(const file of files){const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name);const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^\ufeff/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));});}}catch(e){box.innerHTML='<p class="err">檔案讀不到，請確認是 CSV 或 Excel</p>';return;}
+ U.wSync=rows.filter(r=>r['儲值金餘額']!==undefined&&r['手機']).map(r=>{let ph=String(r['手機']).replace(/\D/g,'');if(/^9\d{8}$/.test(ph))ph='0'+ph;return{phone:ph,name:String(r['姓名']||'').trim(),birthday:String(r['生日']||'').trim(),balance:String(r['儲值金餘額']).replace(/[^\d-]/g,'')||'0',lots:String(r['儲值明細']||'').split(/[,，]/).filter(Boolean).map(x=>{const [d,a]=x.split(':');return{date:(d||'').trim(),amount:+a||0};})};});rows=rows.filter(r=>r['儲值金餘額']===undefined);
  U.bkBlocks=rows.filter(r=>r['休假日期']).map(r=>({date:String(r['休假日期']).trim(),start:String(r['休假開始']||'').trim(),end:String(r['休假結束']||'').trim(),reason:String(r['原因']||'').trim()}));rows=rows.filter(r=>!r['休假日期']);
  const g=(r,...k)=>{for(const x of k)if(r[x]!=null&&String(r[x]).trim()!=='')return String(r[x]).trim();return'';};
  U.bkRows=rows.map(r=>{let ph=g(r,'手機','電話').replace(/\D/g,'');if(/^9\d{8}$/.test(ph))ph='0'+ph;return{date:g(r,'日期'),start:g(r,'開始','開始時間'),end:g(r,'結束','結束時間'),name:g(r,'姓名','顧客'),nick:g(r,'暱稱','LINE名稱'),phone:ph,service:g(r,'服務','項目'),staff:g(r,'服務人員','人員'),price:g(r,'金額','實收','總價').replace(/[^\d]/g,''),status:g(r,'狀態'),pay:g(r,'付款','付款狀態')};}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date));
- const n=U.bkRows.length,nb=U.bkBlocks.length,c={};U.bkRows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
- box.innerHTML=(nb?`<p><b>休假 ${nb} 筆</b>（整天 ${U.bkBlocks.filter(b=>!b.start).length}、部分時段 ${U.bkBlocks.filter(b=>b.start).length}）</p>`:'')+(n?`<p><b>預約 ${n} 筆</b>（${Object.entries(c).map(([k,v])=>esc(k)+' '+v).join('、')}）</p><div class="tbl"><table><tr><th>日期</th><th>時間</th><th>顧客</th><th>服務</th><th>狀態</th></tr>${U.bkRows.slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.start)}</td><td>${esc(r.name)}<br><small>${esc(r.phone)}</small></td><td>${esc(r.service)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table></div>${n>8?`<p class="sub">…還有 ${n-8} 筆</p>`:''}`:(nb?'':'<p class="err">沒有讀到資料，請確認第一列是欄位名稱</p>'));
- $('bki-go').disabled=!(n||nb);}
-async function bkiGo(){if(!(U.bkRows&&U.bkRows.length)&&!(U.bkBlocks&&U.bkBlocks.length))return;const b=$('bki-go');b.disabled=true;b.textContent='匯入中…';
+ const n=U.bkRows.length,nb=U.bkBlocks.length,nw=U.wSync.length,c={};U.bkRows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
+ box.innerHTML=(nw?`<p><b>顧客 ${nw} 位</b>（有儲值金 ${U.wSync.filter(x=>+x.balance>0).length} 位，共 ${money(U.wSync.reduce((s,x)=>s+(+x.balance||0),0))}）：儲值金餘額會以這個檔案為準重新核對，不會疊加；新系統沒有的顧客會補上。</p>`:'')+(nb?`<p><b>休假 ${nb} 筆</b>（整天 ${U.bkBlocks.filter(b=>!b.start).length}、部分時段 ${U.bkBlocks.filter(b=>b.start).length}）</p>`:'')+(n?`<p><b>預約 ${n} 筆</b>（${Object.entries(c).map(([k,v])=>esc(k)+' '+v).join('、')}）</p><div class="tbl"><table><tr><th>日期</th><th>時間</th><th>顧客</th><th>服務</th><th>狀態</th></tr>${U.bkRows.slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.start)}</td><td>${esc(r.name)}<br><small>${esc(r.phone)}</small></td><td>${esc(r.service)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table></div>${n>8?`<p class="sub">…還有 ${n-8} 筆</p>`:''}`:((nb||nw)?'':'<p class="err">沒有讀到資料，請確認第一列是欄位名稱</p>'));
+ $('bki-go').disabled=!(n||nb||nw);}
+async function bkiGo(){if(!(U.bkRows&&U.bkRows.length)&&!(U.bkBlocks&&U.bkBlocks.length)&&!(U.wSync&&U.wSync.length))return;
+ if(U.wSync&&U.wSync.length){const b=$('bki-go');b.disabled=true;b.textContent='核對中…';const r=await call('adminWalletSync',{rows:U.wSync});if(!r.ok){toast(r.error);b.disabled=false;b.textContent='匯入';return;}
+  U.wRes=r;if(!(U.bkRows&&U.bkRows.length)&&!(U.bkBlocks&&U.bkBlocks.length)){$('bki-box').innerHTML=wSyncHtml(r);b.textContent='完成';reload(true);return;}}const b=$('bki-go');b.disabled=true;b.textContent='匯入中…';
  const r=await call('adminImportBookings',{rows:U.bkRows||[],blocks:U.bkBlocks||[],sync:true});
  if(!r.ok){toast(r.error);b.disabled=false;b.textContent='匯入';return;}
- $('bki-box').innerHTML=`<p class="ok">✅ 預約新增 ${r.added} 筆${r.updated?`、更新時間 ${r.updated} 筆`:''}${r.canceled?`、標成已取消 ${r.canceled} 筆`:''}${r.skipped?`、${r.skipped} 筆已存在所以跳過`:''}${(U.bkBlocks||[]).length?`<br>✅ 休假新增 ${r.blocks} 筆${r.blockSkipped?`、${r.blockSkipped} 筆已存在所以跳過`:''}`:''}</p>${r.unknown.length?`<p class="sub">這些服務名稱對不到你的服務項目，已照原名稱存入：${r.unknown.map(esc).join('、')}</p>`:''}`;
+ $('bki-box').innerHTML=(U.wRes?wSyncHtml(U.wRes):'')+`<p class="ok">✅ 預約新增 ${r.added} 筆${r.updated?`、更新時間 ${r.updated} 筆`:''}${r.canceled?`、標成已取消 ${r.canceled} 筆`:''}${r.skipped?`、${r.skipped} 筆已存在所以跳過`:''}${(U.bkBlocks||[]).length?`<br>✅ 休假新增 ${r.blocks} 筆${r.blockSkipped?`、${r.blockSkipped} 筆已存在所以跳過`:''}`:''}</p>${r.unknown.length?`<p class="sub">這些服務名稱對不到你的服務項目，已照原名稱存入：${r.unknown.map(esc).join('、')}</p>`:''}`;
  b.textContent='完成';reload(true);}
 
 /* ========== 空檔匯出（限時動態 9:16 PNG） ========== */
@@ -445,9 +463,10 @@ function bkCard(b,showDate){
  if(b.status!=='已取消'&&b.status!=='已完成')acts.push(`<button class="btn sm bad" data-a="st" data-id="${esc(b.id)}" data-v="已取消">取消</button>`);
  if(b.status==='已取消'||b.status==='已完成')acts.push(`<button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已確認">改回已確認</button>`);
  acts.push(`<button class="btn sm ghost" data-a="editBk" data-id="${esc(b.id)}">修改</button>`);
+ if(b.hasLine)acts.push(`<button class="btn sm line-btn" data-a="lineMsg" data-phone="${esc(b.phone)}" data-name="${esc(b.name)}" data-bk="${esc(b.id)}">💬 LINE</button>`);
  const sn=staffName(b.staff);
  return `<div class="item bk" style="${b.staff&&D.staff.length?`border-left:4px solid ${staffColor(b.staff)}`:''}"><div class="tm">${showDate?`<small>${esc(nice(b.date))}</small>`:''}<b>${esc(b.start)}</b><small>– ${esc(b.end)}</small></div><div>
- <div class="hd"><span class="t">${esc(b.name)}</span>${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
+ <div class="hd"><span class="t">${esc(b.name)}</span>${b.hasLine?'<span class="tag" style="background:#06C755;color:#fff" title="已綁定 LINE">LINE</span>':''}${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
  <p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p>
  <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source?'・'+esc(b.source):''}</p>
  ${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}${b.bill?`<p class="sub">🧾 ${esc(b.bill)}</p>`:''}<div class="row" style="margin-top:8px">${acts.join('')}</div></div></div>`;
@@ -550,14 +569,15 @@ function openNewBk(day){
  <div class="grid g2"><div><label for="nb-name">客人姓名 <em>*</em></label><input id="nb-name"></div><div><label for="nb-phone">手機 <em>*</em></label><input id="nb-phone" type="tel" inputmode="numeric" placeholder="0912345678"></div></div>
  <label for="nb-note">備註</label><textarea id="nb-note"></textarea>
  <label for="nb-st">狀態</label><select id="nb-st"><option value="已確認">已確認（已收定金或現場付款）</option><option value="待付定金">待付定金</option></select>
- <p class="sub">後台新增的預約不受營業時段限制，也不會傳 LINE 給客人。</p><div id="nb-err" class="err"></div>`,
+ <label class="check"><input id="nb-notify" type="checkbox" checked> 傳「預約成功」LINE 訊息給客人（客人已綁定 LINE 才會收到）</label>
+ <p class="sub">後台新增的預約不受營業時段限制。</p><div id="nb-err" class="err"></div>`,
  `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="saveNewBk">建立預約</button></div>`);
 }
 async function saveNewBk(el,force){
  const d={serviceId:$('nb-svc').value,addons:[...document.querySelectorAll('[data-nadd]:checked')].map(x=>x.dataset.nadd),date:$('nb-date').value,time:$('nb-time').value,
-  staff:$('nb-staff')?$('nb-staff').value:'',name:$('nb-name').value,phone:$('nb-phone').value,note:$('nb-note').value,status:$('nb-st').value,first:'否',force:!!force};
+  staff:$('nb-staff')?$('nb-staff').value:'',name:$('nb-name').value,phone:$('nb-phone').value,note:$('nb-note').value,status:$('nb-st').value,first:'否',force:!!force,notify:$('nb-notify').checked};
  el.disabled=true;el.innerHTML=spin;const r=await call('adminBook',d);
- if(r.ok){closeModal();toast('已建立預約');reload(true);return;}
+ if(r.ok){closeModal();toast(r.sent?'已建立預約，並傳 LINE 通知客人':'已建立預約'+($('nb-notify')&&d.notify?'（客人還沒綁定 LINE，沒有傳訊息）':''));reload(true);return;}
  el.disabled=false;el.textContent='建立預約';
  if(r.code==='conflict'&&confirm(r.error+'\n\n仍要建立嗎？'))return saveNewBk(el,true);
  $('nb-err').textContent=r.error||'建立失敗';
@@ -571,7 +591,7 @@ function openEditBk(id){
  <div class="grid g2"><div><label for="eb-dur">服務時間（分鐘）</label><input id="eb-dur" type="number" min="30" step="15" value="${toMin(b.end)-toMin(b.start)}"></div><div><label for="eb-price">總價</label><input id="eb-price" type="number" min="0" value="${b.price}"></div></div>
  ${D.staff.length?`<label for="eb-staff">服務人員</label><select id="eb-staff">${staffOpts(b.staff,'未分派')}</select>`:''}
  <label for="eb-note">備註</label><textarea id="eb-note">${esc(b.note)}</textarea>
- <label class="check"><input id="eb-notify" type="checkbox" checked> 改了日期或時間時，傳 LINE 通知客人（會用掉 1 則訊息額度）</label><div id="eb-err" class="err"></div>`,
+ <label class="check"><input id="eb-notify" type="checkbox" checked> 改了日期或時間時，傳 LINE 通知客人</label><div id="eb-err" class="err"></div>`,
  `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="saveEditBk">儲存</button></div>`);
 }
 async function saveEditBk(el,force){
@@ -664,7 +684,10 @@ async function custOpen(phone){
  openModal('顧客資料',`<div class="row"><div class="av">${esc((c.name||'?').slice(0,1))}</div><div><b>${esc(c.name)}</b><p class="sub" style="margin:0"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>${c.level?'・'+esc(c.level):''}</p></div></div>
  <div class="grid g3" style="margin-top:12px"><div class="kpi"><small>完成次數</small><b>${c.count||0}</b></div><div class="kpi"><small>上次來店</small><b style="font-size:16px">${esc(nice(c.lastDone)||'—')}</b></div><div class="kpi"><small>下次預約</small><b style="font-size:16px">${esc(nice(c.next)||'—')}</b></div></div>
  ${mkBox(c.phone)}
- <label for="cu-name">姓名</label><input id="cu-name" value="${esc(c.name)}">
+ <div class="card" style="background:var(--soft);margin:12px 0;padding:10px 12px"><b>LINE：</b>${c.line?'<span style="color:#06C755;font-weight:700">已綁定</span>':'<span class="sub">還沒綁定</span>'}
+ ${c.line?`<div class="row" style="margin-top:6px"><button class="btn sm line-btn" data-a="lineMsg" data-phone="${esc(c.phone)}" data-name="${esc(c.name)}">💬 傳 LINE</button><button class="btn sm ghost" data-a="custUnbind">解除 LINE 綁定</button></div><p class="sub" style="margin:4px 0 0">解除後，客人下次傳訊息給官方帳號時，會被要求重新輸入手機號碼綁定。</p>`:'<p class="sub" style="margin:4px 0 0">客人輸入錯手機、綁不到舊資料時：找到用錯手機綁定的那一筆顧客，把下面的「手機」改成正確的號碼，LINE 綁定、預約、儲值金、點數會一起搬過去。</p>'}</div>
+ <div class="grid g2"><div><label for="cu-name">姓名</label><input id="cu-name" value="${esc(c.name)}"></div><div><label for="cu-phone">手機</label><input id="cu-phone" type="tel" inputmode="numeric" value="${esc(c.phone)}"></div></div>
+ <div class="grid g3"><div><label for="cu-bday">生日</label><input id="cu-bday" type="date" value="${esc(c.birthday||'')}"></div><div><label for="cu-gender">性別</label><select id="cu-gender"><option value="">未填</option>${['女','男','不公開'].map(g=>`<option ${c.gender===g?'selected':''}>${g}</option>`).join('')}</select></div><div><label for="cu-email">Email</label><input id="cu-email" type="email" value="${esc(c.email||'')}"></div></div>
  ${D.mk?`<label for="cu-lv">指定會員等級（留空 = 依消費自動）</label><select id="cu-lv"><option value="">依消費自動計算</option>${D.mk.levels.map(x=>`<option ${c.setLevel===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
  <label for="cu-tags">標籤（用逗號分開，例如 VIP, 敏感肌）</label><input id="cu-tags" value="${esc(c.tags||'')}">
  <label for="cu-note">備註（款式、膠水過敏、喜好…只有你看得到）</label><textarea id="cu-note">${esc(c.note||'')}</textarea>
@@ -675,8 +698,17 @@ async function custOpen(phone){
  el.innerHTML=r.ok&&r.bookings.length?r.bookings.map(b=>`<div class="item"><div class="hd"><b>${esc(nice(b.date))} ${esc(b.start)}</b>${stTag(b.status)}<span class="sp"></span><span class="sub">${money(b.price)}</span></div><p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}${staffName(b.staff)?'・'+esc(staffName(b.staff)):''}</p>${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}</div>`).join(''):`<p class="sub">${esc(r.ok?'沒有紀錄':r.error)}</p>`;
 }
 async function custSave(el){
- const c=U.edit;el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCustomer',{phone:c.phone,name:$('cu-name').value,tags:$('cu-tags').value,note:$('cu-note').value,black:$('cu-black').checked,setLevel:$('cu-lv')?$('cu-lv').value:undefined});
+ const c=U.edit,np=$('cu-phone').value.replace(/[\s-]/g,''),nm=$('cu-name').value.trim(),bd=$('cu-bday').value,gd=$('cu-gender').value,em=$('cu-email').value.trim();
+ if(!/^09\d{8}$/.test(np)){toast('手機號碼請填 09 開頭的 10 碼數字');return;}
+ const other=np!==c.phone&&D.customers.find(x=>x.phone===np);
+ if(np!==c.phone&&!confirm(`確定把手機從 ${c.phone} 改成 ${np}？\n\nLINE 綁定、預約、儲值金、點數、票券都會一起搬到新號碼。${other?`\n\n⚠️ ${np} 已經有顧客資料（${other.name}），會合併成同一位顧客。`:''}`))return;
+ el.disabled=true;el.innerHTML=spin;
+ if(np!==c.phone||nm!==(c.name||'')||bd!==(c.birthday||'')||gd!==(c.gender||'')||em!==(c.email||'')){
+  const e=await call('adminCustomerEdit',{phone:c.phone,newPhone:np,name:nm,birthday:bd,gender:gd,email:em});
+  if(!e.ok){el.disabled=false;el.textContent='儲存';toast(e.error);return;}
+  if(np!==c.phone){const m=e.moved;toast(`已改成 ${np}（搬移：預約 ${m.bookings}、儲值紀錄 ${m.wallet}、點數 ${m.points}、票券 ${m.tickets}${m.line?'、LINE 綁定':''}）`);}
+ }
+ const r=await call('adminCustomer',{phone:np,name:$('cu-name').value,tags:$('cu-tags').value,note:$('cu-note').value,black:$('cu-black').checked,setLevel:$('cu-lv')?$('cu-lv').value:undefined});
  if(r.ok){closeModal();toast('已儲存');reload(true);}else{el.disabled=false;el.textContent='儲存';toast(r.error);}
 }
 
@@ -1017,6 +1049,8 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
   <p class="sub">需要兩段以上的休息時間？可以，打開上面的多段休息開關。</p>`}
   <div class="grid g2"><div><label>預約時段間隔</label><select id="rh-step">${[30,60,90,120].map(x=>`<option value="${x}" ${+R['時段間隔']===x?'selected':''}>${x} 分鐘</option>`).join('')}</select><p class="sub">顧客可選擇的預約時間間隔</p></div>
   <div><label for="rh-gap">每筆預約之間的間隔（整理時間）</label><select id="rh-gap">${[0,10,15,20,30,45,60].map(x=>`<option value="${x}" ${+(R['預約間隔分鐘']===''||R['預約間隔分鐘']==null?30:R['預約間隔分鐘'])===x?'selected':''}>${x?x+' 分鐘':'不用間隔'}</option>`).join('')}</select><p class="sub">例如間隔 30 分鐘：11:00 開始、做 180 分鐘到 14:00，下一位最早 14:30。前一位結束後、下一位開始前都會空出這段時間。</p></div>
+  <div><label for="rh-rs">客人在 LINE 自行改期：預約日幾天前可以</label><input id="rh-rs" type="number" min="0" max="60" value="${esc(R['自行改期天數']===''||R['自行改期天數']==null?3:R['自行改期天數'])}"><p class="sub">少於這個天數，客人按「改期」會請他直接留言給你。填 0 = 隨時都能改。</p></div>
+  <div><label for="rh-cx">客人在 LINE 自行取消：預約日幾天前可以</label><input id="rh-cx" type="number" min="0" max="60" value="${esc(R['自行取消天數']===''||R['自行取消天數']==null?7:R['自行取消天數'])}"><p class="sub">少於這個天數，客人按「取消」會請他直接留言給你。</p></div>
   <div><label>可提前預約時間</label><div class="row"><input id="rh-adv" type="number" min="1" value="${esc(R['可提前數值'])}" style="flex:1"><select id="rh-unit" style="width:90px"><option ${R['可提前單位']==='月'?'selected':''}>月</option><option ${R['可提前單位']!=='月'?'selected':''}>天</option></select></div><p class="sub">顧客最多可提前 ${esc(R['可提前數值'])} ${R['可提前單位']==='月'?'個月':'天'}預約</p></div>
   <div><label>預約截止日期（選填）</label><div class="row"><input id="rh-endd" type="date" value="${esc(R['預約截止日期'])}" style="flex:1"><button class="btn sm ghost" data-a="clrEnd">清除</button></div><p class="sub">顧客最遠只能預約到 ${esc(lastDay(R))}（與提前天數限制取較早者）</p></div>
   <div><label>最快可預約（前置時間）</label><div class="row"><input id="rh-lead" type="number" min="0" max="30" value="${esc(R['最快幾天後']||0)}" style="flex:1"><span>天後</span></div><p class="sub">設 N 天 → 顧客最快只能預約「N 天後」的日期；設 0 = 當天即可預約。最多 30 天。</p></div>
@@ -1155,13 +1189,13 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ storyOpen:()=>openStory(),lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
  copy:el=>copyText(el.dataset.v),copyEl:el=>copyText($(el.dataset.v).value),
  churnList:()=>{U.cf='churn';go('cust');},
- custOpen:el=>custOpen(el.dataset.v),custSave:el=>custSave(el),
+ custOpen:el=>custOpen(el.dataset.v),custSave:el=>custSave(el),custUnbind:async()=>{const c=U.edit;if(!confirm(`確定解除 ${c.name}（${c.phone}）的 LINE 綁定？\n客人下次傳訊息時會被要求重新輸入手機。`))return;const r=await call('adminUnbind',{phone:c.phone});if(r.ok){closeModal();toast('已解除 LINE 綁定');reload(true);}else toast(r.error);},
  itemEdit:el=>itemEdit(el.dataset.k,+el.dataset.i),itemOk,
  itemNew:el=>{const k=el.dataset.k;if(k==='svc')D.services.push({id:'',cat:el.dataset.c||catList()[0]||'其他',name:'新項目',desc:'',price:0,member:0,dur:60,deposit:0,on:false,img:''});else D.addons.push({id:'',name:'新加購',desc:'',price:0,member:0,dur:0,on:false});itemEdit(k,(k==='svc'?D.services:D.addons).length-1);},
  itemDel:()=>{const {k,i}=U.edit,L=k==='svc'?D.services:D.addons;if(!confirm('確定刪除「'+L[i].name+'」？按「儲存全部」後才會生效。'))return;L.splice(i,1);closeModal();U.dirty=true;render();},
@@ -1213,7 +1247,7 @@ const ACT={
  clrEnd:()=>{$('rh-endd').value='';},
  segAdd:el=>{const W=D.rules['每日營業時段']=D.rules['每日營業時段']||{},k=el.dataset.v;(W[k]=W[k]||[]).push(W[k].length?['15:00','20:00']:[D.rules['可預約開始']||'11:00',D.rules['可預約結束']||'20:00']);render();},
  segDel:el=>{const[k,j]=el.dataset.v.split(':');D.rules['每日營業時段'][k].splice(+j,1);render();},
- saveHours:()=>{const per=$('rh-per').checked,o={'每日不同營業時間':per,'時段間隔':$('rh-step').value,'預約間隔分鐘':$('rh-gap').value,'可提前數值':$('rh-adv').value,'可提前單位':$('rh-unit').value,'預約截止日期':$('rh-endd').value,'最快幾天後':$('rh-lead').value,'當天提前小時':$('rh-hrs').value};
+ saveHours:()=>{const per=$('rh-per').checked,o={'每日不同營業時間':per,'時段間隔':$('rh-step').value,'預約間隔分鐘':$('rh-gap').value,'自行改期天數':$('rh-rs').value,'自行取消天數':$('rh-cx').value,'可提前數值':$('rh-adv').value,'可提前單位':$('rh-unit').value,'預約截止日期':$('rh-endd').value,'最快幾天後':$('rh-lead').value,'當天提前小時':$('rh-hrs').value};
   if(per)o['每日營業時段']=D.rules['每日營業時段']||{};
   else Object.assign(o,{'可預約開始':$('rh-s').value,'可預約結束':$('rh-e').value,'休息開始':$('rh-bs').value,'休息結束':$('rh-be').value,'每週公休':[0,1,2,3,4,5,6].filter(k=>!document.querySelector(`[data-wd="${k}"]`).checked)});
   saveRules(o);},
