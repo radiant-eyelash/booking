@@ -400,7 +400,7 @@ async function sgShare(){try{const bl=await (await fetch(U.sgUrl)).blob(),f=new 
 
 async function drawStory(days,a,b,g){
  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
- const SER='"Noto Serif TC","Noto Sans TC",serif',INK='#FFFFFF',SUB='rgba(255,255,255,.85)',LINE='rgba(255,255,255,.45)',TAG='rgba(255,255,255,.2)',GOLD='#FFFFFF';
+ const SER='"Noto Serif TC","Noto Sans TC",serif',INK='#FFFFFF',SUB='#FFFFFF',LINE='rgba(255,255,255,.45)',TAG='rgba(255,255,255,.2)',GOLD='#FFFFFF';
  const all=[g.title,g.note,g.foot,'日一二三四五六週休滿已約公可開始預時間為～月'].join('')+days.map(d=>d.times.join('')).join('')+'0123456789/:~+個';
  try{await Promise.all(['700','500'].map(w=>document.fonts.load(`${w} 40px "Noto Serif TC"`,all)));}catch(e){}
  // 背景：黑色 50% 透明；店標用白字版
@@ -437,7 +437,7 @@ async function drawStory(days,a,b,g){
   const lh=Math.min(30,Math.max(20,(rh-50)/5)),fs=Math.round(lh*0.78),maxL=Math.max(1,Math.floor((rh-50)/lh));
   for(let w=0;w<weeks;w++)for(let i=0;i<7;i++){const ds=addDays(s0,w*7+i),d=map[ds],X=gx+cw*i,Y=top+hh+rh*w;
    if(w){x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1;x.beginPath();x.moveTo(X+6,Y);x.lineTo(X+cw-6,Y);x.stroke();}
-   const inR=!!d;x.textAlign='left';x.fillStyle=inR?INK:'rgba(255,255,255,.35)';x.font=`700 ${Math.round(Math.min(34,rh*0.24))}px ${SER}`;
+   const inR=!!d;x.textAlign='left';x.fillStyle=inR?INK:'rgba(255,255,255,.55)';x.font=`700 ${Math.round(Math.min(34,rh*0.24))}px ${SER}`;
    const dn=+ds.slice(8);x.fillText(dn===1||(w===0&&i===0)?`${+ds.slice(5,7)}/${dn}`:String(dn),X+10,Y+24);
    if(!inR)continue;
    x.font=`500 ${fs}px ${SER}`;
