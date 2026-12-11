@@ -170,7 +170,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-12e';                         // 這版後台需要的後端版本
+const NEED='2026-12-12f';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -193,6 +193,8 @@ function toast(s){const t=document.createElement('div');t.className='toast';t.te
 async function loadImg(src){const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=src;});return im;}
 async function toJpeg(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);}
 async function shrinkFit(file){const u=URL.createObjectURL(file);try{const im=await loadImg(u);for(const [m,q] of [[900,.72],[800,.68],[720,.64],[640,.6],[560,.56],[480,.52]]){const d=await toJpeg(im,m,q);if(d.length<=48000)return d;}return await toJpeg(im,400,.5);}finally{URL.revokeObjectURL(u);}}
+async function hqPic(file){const u=URL.createObjectURL(file);try{const im=await loadImg(u);for(const [m,q] of [[1800,.92],[1600,.9],[1400,.88],[1200,.85]]){const d=await toJpeg(im,m,q);if(d.length<=2000000)return d;}return await toJpeg(im,1000,.8);}finally{URL.revokeObjectURL(u);}}
+async function thumbPic(src){const im=await loadImg(src);for(const [m,q] of [[480,.88],[400,.85],[320,.8],[240,.75]]){const d=await toJpeg(im,m,q);if(d.length<=46000)return d;}return await toJpeg(im,200,.7);}
 async function smallPic(file,max){const u=URL.createObjectURL(file);try{return await toJpeg(await loadImg(u),max||200,.75);}finally{URL.revokeObjectURL(u);}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('已複製');}catch(e){prompt('請長按複製',t);}}
 const spin='<span class="spin"></span>';
@@ -804,7 +806,7 @@ async function photosOpen(i){
 function drawPhotos(){const b=$('ph-box');if(!b||!U.edit)return;const im=U.edit.imgs||[];b.innerHTML=im.length?`<div class="thumbs">${im.map((x,j)=>`<div style="position:relative"><img src="${esc(x)}" alt="第${j+1}張"><button class="btn sm bad" style="position:absolute;top:-6px;right:-6px;min-height:26px;padding:0 8px" data-a="phDel" data-i="${j}" aria-label="刪除第${j+1}張">×</button></div>`).join('')}</div>`:'<p class="sub">還沒有照片</p>';}
 async function photosSave(el){
  const s=D.services[U.edit.i],imgs=U.edit.imgs||[];el.disabled=true;el.innerHTML=spin;
- const thumb=imgs[0]?await toJpeg(await loadImg(imgs[0]),200,.72):'';
+ const thumb=imgs[0]?await thumbPic(imgs[0]):'';
  const r=await call('adminSavePhotos',{id:s.id,imgs,thumb});
  if(r.ok){s.img=thumb;closeModal();toast('照片已儲存');render();}else{el.disabled=false;el.textContent='儲存照片';toast(r.error);}
 }
@@ -1320,7 +1322,7 @@ document.addEventListener('change',async e=>{
  if(t.dataset.img==='menu'&&t.files[0]){const u=URL.createObjectURL(t.files[0]);const im=new Image();im.onload=()=>{U.menuImg=im;render();};im.onerror=()=>toast('這張圖片無法讀取');im.src=u;return;}
  const f=t.dataset.file;if(!f||!t.files||!t.files.length)return;
  try{
-  if(f==='photos'){for(const file of [...t.files]){if((U.edit.imgs||[]).length>=5){toast('最多 5 張');break;}U.edit.imgs.push(await shrinkFit(file));drawPhotos();}}
+  if(f==='photos'){for(const file of [...t.files]){if((U.edit.imgs||[]).length>=5){toast('最多 5 張');break;}U.edit.imgs.push(await hqPic(file));drawPhotos();}}
   if(f==='staff'){U.edit.s.photo=await smallPic(t.files[0],200);$('sf-av').innerHTML=`<img class="av" src="${U.edit.s.photo}" alt="">`;}
   if(f==='imp'){await impFile(t.files[0]);}
   if(f==='logo'){const img=await smallPic(t.files[0],300);await saveShop(s=>{s.logo=img;},'店標已更新');}
