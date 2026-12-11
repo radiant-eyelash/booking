@@ -86,6 +86,7 @@ textarea{min-height:90px;resize:vertical}
 .co-row input{margin:0;padding:8px 10px}
 .co-kind{font-size:12px;color:var(--mute);text-align:center;background:var(--soft);border-radius:8px;padding:3px 0}
 .co-tot b:last-of-type{text-align:right}
+.top-ref{margin-left:auto;white-space:nowrap}
 .line-btn{background:#06C755!important;color:#fff!important;border-color:#06C755!important}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}
@@ -275,7 +276,7 @@ function render(){
  else{
   const [t1,t2]=navTitle(),view=VIEW[U.s]||VIEW[U.v]||(()=>'');
   app.innerHTML=`<div class="shell"><aside class="side" id="side">${sideView()}</aside><div class="dim" id="dim" data-a="closeSide"></div>
-  <main class="main"><header class="top"><button class="burger" data-a="openSide" aria-label="開啟選單">${IC.menu}</button><h1>${esc(t2||t1)}<span class="crumb">${esc(store().name)}${t2?' ・ '+esc(t1):''}</span></h1></header>
+  <main class="main"><header class="top"><button class="burger" data-a="openSide" aria-label="開啟選單">${IC.menu}</button><h1>${esc(t2||t1)}<span class="crumb">${esc(store().name)}${t2?' ・ '+esc(t1):''}</span></h1><button class="btn sm ghost top-ref" data-a="pageRefresh" aria-label="重新整理頁面">⟳ 重新整理</button></header>
   <div class="content">${banners()}${view()}</div></main></div>`;
  }
  if(aid){const el=$(aid);if(el&&el!==ae){el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos);}catch(_){}}}
@@ -1215,7 +1216,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ storyOpen:()=>openStory(),pageRefresh:()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());},coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
@@ -1326,10 +1327,12 @@ document.addEventListener('change',async e=>{
  }catch(err){toast('照片無法讀取，請換一張');}
  t.value='';
 });
+document.addEventListener('compositionstart',e=>{if(e.target.dataset&&e.target.dataset.k)U.composing=true;});
+document.addEventListener('compositionend',e=>{const t=e.target;U.composing=false;if(t.dataset&&t.dataset.k&&t.tagName==='INPUT'){U[t.dataset.k]=t.value;render();}});
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.coi!==undefined){const it=U.coItems&&U.coItems[+t.dataset.coi];if(!it)return;if(t.dataset.f==='price'){it.price=Math.max(0,Math.round(+t.value||0));const el=document.querySelector('#co-items .co-tot b:last-of-type');if(el)el.textContent=money(coSum());coCalc();}else it.name=t.value;return;}
- if(t.dataset.k&&t.tagName==='INPUT'){U[t.dataset.k]=t.value;render();return;}
+ if(t.dataset.k&&t.tagName==='INPUT'){U[t.dataset.k]=t.value;if(e.isComposing||U.composing)return;render();return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.lv){const[i,k]=t.dataset.lv.split(':');MK().levels[+i][k]=k==='name'?t.value:+t.value||0;return;}
  if(t.dataset.plan){const[i,k]=t.dataset.plan.split(':');MK().plans[+i][k]=+t.value||0;return;}
