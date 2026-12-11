@@ -80,6 +80,12 @@ textarea{min-height:90px;resize:vertical}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px;min-height:36px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.co-items{border:1px solid var(--line);border-radius:12px;background:#fff;padding:4px 8px}
+.co-row{display:grid;grid-template-columns:44px 1fr 110px 40px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.co-row:last-child{border-bottom:0}
+.co-row input{margin:0;padding:8px 10px}
+.co-kind{font-size:12px;color:var(--mute);text-align:center;background:var(--soft);border-radius:8px;padding:3px 0}
+.co-tot b:last-of-type{text-align:right}
 .line-btn{background:#06C755!important;color:#fff!important;border-color:#06C755!important}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}
@@ -163,7 +169,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-11b';                         // 這版後台需要的後端版本
+const NEED='2026-12-12a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -952,7 +958,9 @@ function openCheckout(id){
  const dep=b.status==='已確認'&&b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:0;U.edit={b,dep};
  const sv=D.services.find(x=>x.name===b.service);U.coBase={svc:sv?(((m.bal[p]||0)>0&&sv.member>0)?sv.member:sv.price):null};const vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
  openModal('結帳',`<p class="sub">${esc(b.name)}・${esc(b.phone)}・${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p><p class="sub">${mkLine(p)||'一般會員'}</p>
- <div class="grid g2"><div><label for="co-price">金額${basePrice<b.price?'（有儲值金，已套用會員價）':''}</label><input id="co-price" data-co type="number" min="0" value="${basePrice}"></div><div><label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="${Math.round(basePrice*(100-lv.disc)/100)}"></div></div>
+ <label>消費項目（可以修改名稱、價格，或刪除、新增）</label><div id="co-items" class="co-items"></div>
+ <div class="row" style="margin-top:6px"><select id="co-addsel" style="flex:1"><option value="">＋ 新增項目…</option><optgroup label="服務項目">${D.services.filter(x=>x.on!==false).map(x=>`<option value="s:${esc(x.id)}">${esc(x.name)}（${money(vip&&x.member>0?x.member:x.price)}）</option>`).join('')}</optgroup>${D.addons.length?`<optgroup label="加購項目">${D.addons.filter(a=>a.on).map(a=>`<option value="a:${esc(a.id||a.name)}">${esc(a.name)}（${money(vip&&a.member>0?a.member:a.price)}）</option>`).join('')}</optgroup>`:''}<option value="c:">自訂項目（自己輸入名稱和價格）</option></select></div>
+ <label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="0">
  ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
  ${m.points.on!==false&&(m.pts[p]||0)>0?`<label for="co-pt">使用點數（有 ${m.pts[p]} 點，1 點 = ${money(m.points.value)}）</label><input id="co-pt" data-co type="number" min="0" max="${m.pts[p]}" value="0">`:''}
  <div class="card" style="background:var(--soft);padding:10px 12px;margin:12px 0"><b>顧客現場儲值</b>（選填）
@@ -960,19 +968,29 @@ function openCheckout(id){
  <div class="grid g2"><div><label for="co-tu">儲值實收</label><input id="co-tu" data-co type="number" min="0" value="0"></div><div><label for="co-tb">贈送金額</label><input id="co-tb" data-co type="number" min="0" value="0"></div></div></div>
  <label for="co-w">用儲值金支付（目前餘額 ${money(m.bal[p]||0)}<span id="co-wav"></span>）</label><input id="co-w" data-co type="number" min="0" value="0"><button class="btn sm ghost" data-a="coWallAll" style="margin-top:6px">全部用儲值金付</button>
  <p class="sub">用儲值金支付時，結帳完成會自動傳 LINE 告訴客人這次扣了多少、還剩多少。</p>
- ${D.addons.filter(a=>a.on).length?`<label>加購項目</label><div style="border:1px solid var(--line);border-radius:12px;padding:2px 10px;background:#fff">${D.addons.filter(a=>a.on).map(a=>`<label class="check" style="margin:8px 0"><input type="checkbox" data-coadd="${esc(a.name)}" data-p="${vip&&a.member>0?a.member:a.price}" ${(b.addons||'').split('、').includes(a.name)?'checked':''}> ${esc(a.name)}（${money(vip&&a.member>0?a.member:a.price)}）</label>`).join('')}</div>`:''}
  <label for="co-m">現場付款方式</label><select id="co-m"><option>現金</option><option>刷卡</option><option>轉帳</option><option>LINE Pay</option><option>其他</option></select>
  <label for="co-n">店內備註（只有店家看得到，客人看不到）</label><input id="co-n">
  ${D.rules&&D.rules['結帳簽名']==='是'?`<label>顧客簽名（可不簽）</label><canvas id="sig" class="sigpad"></canvas><button class="btn sm ghost" data-a="sigClr">清除簽名</button>`:''}
  <div class="card" style="margin-top:14px;background:var(--soft)" id="co-sum"></div><div id="co-err" class="err"></div>`,
- `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="coGo">確認結帳</button></div>`);coCalc();sigInit();}
+ `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="coGo">確認結帳</button></div>`);
+ coInitItems(b,vip,sv);$('co-disc').value=Math.round(coSum()*(100-lv.disc)/100);coRender();sigInit();}
+// 結帳項目：服務＋加購，一行一筆，可改名稱、價格、刪除、新增
+function coP(x,vip){return vip&&x.member>0?x.member:x.price;}
+function coInitItems(b,vip,sv){const ads=(b.addons||'').split('、').map(t=>t.trim()).filter(Boolean),it=[];let addSum=0;
+ ads.forEach(n=>{const a=D.addons.find(x=>x.name===n);const pr=a?coP(a,vip):0;addSum+=pr;it.push({kind:'add',name:n,price:pr});});
+ let sp=sv?coP(sv,vip):Math.max(0,b.price-addSum);if(!sv||!vip)sp=Math.max(0,b.price-addSum)||sp;
+ it.unshift({kind:'svc',name:b.service||'服務',price:sp});U.coItems=it;U.coVip=vip;}
+function coSum(){return (U.coItems||[]).reduce((s,x)=>s+Math.max(0,Math.round(+x.price||0)),0);}
+function coRender(){const el=$('co-items');if(!el)return;
+ el.innerHTML=(U.coItems.length?U.coItems.map((x,i)=>`<div class="co-row"><span class="co-kind">${x.kind==='svc'?'服務':x.kind==='add'?'加購':'其他'}</span><input class="co-nm" data-coi="${i}" data-f="name" value="${esc(x.name)}" aria-label="項目名稱"><input class="co-pr" type="number" min="0" data-coi="${i}" data-f="price" value="${x.price}" aria-label="價格"><button class="btn sm ghost" data-a="coDel" data-i="${i}" aria-label="刪除這一項">✕</button></div>`).join(''):'<p class="sub" style="margin:8px">還沒有項目，請從下面新增</p>')
+ +`<div class="co-row co-tot"><span></span><b>項目合計</b><b>${money(coSum())}</b><span></span></div>`;coCalc();}
 function sigInit(){const c=$('sig');if(!c)return;const r=c.getBoundingClientRect();c.width=r.width||400;c.height=160;const x=c.getContext&&c.getContext('2d');if(!x)return;x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#3b2f1e';U.signed=false;let on=false;
  const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];};
  c.addEventListener('pointerdown',e=>{on=true;const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);e.preventDefault();});c.addEventListener('pointermove',e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();U.signed=true;e.preventDefault();});
  ['pointerup','pointerleave'].forEach(t=>c.addEventListener(t,()=>{on=false;}));}
 function sigData(){const c=$('sig');if(!c||!U.signed)return'';const o=document.createElement('canvas');o.width=400;o.height=160;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,160);x.drawImage(c,0,0,400,160);return o.toDataURL('image/jpeg',.6);}
 function coVals(){const g=id=>$(id)?Math.max(0,Math.round(+$(id).value||0)):0,m=MK(),sel=$('co-tk'),opt=sel&&sel.selectedOptions[0];
- const price=g('co-price'),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):+opt.dataset.pct>0?Math.round((price-disc)*(+opt.dataset.pct)/100):Math.min(price-disc,+opt.dataset.amt);}
+ const price=coSum(),disc=Math.min(price,g('co-disc'));let tv=0;if(opt&&opt.value){tv=opt.dataset.type==='計次券'?Math.min(price-disc,g('co-tv')):+opt.dataset.pct>0?Math.round((price-disc)*(+opt.dataset.pct)/100):Math.min(price-disc,+opt.dataset.amt);}
  if($('co-tvw'))$('co-tvw').style.display=opt&&opt.dataset.type==='計次券'?'':'none';
  const tu=g('co-tu'),tb=g('co-tb'),avail=(m.bal[U.edit.b.phone]||0)+tu+tb;
  const pts=Math.min(g('co-pt'),m.pts[U.edit.b.phone]||0),pm=Math.min(price-disc-tv,pts*(m.points.value||0)),net=price-disc-tv-pm,dep=Math.min(U.edit.dep,net),w=Math.min(net-dep,g('co-w'),avail),cash=Math.max(0,net-w-dep)+tu;
@@ -983,7 +1001,7 @@ function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().p
  <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.tu||v.tb?`<div class="hb" style="grid-template-columns:1fr auto"><span>現場儲值${v.tb?`（另送 ${money(v.tb)}）`:''}</span><span>+${money(v.tu)}</span></div>`:''}${v.w||v.tu||v.tb?`<p class="sub" style="margin:4px 0">結帳後儲值金餘額：${money(v.avail-v.w)}</p>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,topup:v.tu,topBonus:v.tb,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:document.querySelector('[data-coadd]')?[...document.querySelectorAll('[data-coadd]:checked')].map(x=>x.dataset.coadd):undefined});
+ const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(MK().lv[U.edit.b.phone]||'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,topup:v.tu,topBonus:v.tb,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:U.coItems.filter(x=>x.kind!=='svc').map(x=>x.name),items:U.coItems.map(x=>({kind:x.kind,name:String(x.name||'').trim()||'項目',price:Math.max(0,Math.round(+x.price||0))}))});
  if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}${r.lineSent?'，已傳 LINE 通知客人':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
 
 /* ---- LINE 設定 ---- */
@@ -1197,7 +1215,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ storyOpen:()=>openStory(),coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
@@ -1291,6 +1309,8 @@ document.addEventListener('change',async e=>{
  if(t.id==='rc-mail'){$('rc-mreq').disabled=!t.checked;if(!t.checked)$('rc-mreq').checked=false;return;}
  if(t.dataset.seg){const[k,j,x]=t.dataset.seg.split(':');D.rules['每日營業時段'][k][+j][+x]=t.value;return;}
  if(t.dataset.wv==='auto'){MK().wallet.auto=t.value==='1';return;}
+ if(t.dataset.coi!==undefined){const it=U.coItems[+t.dataset.coi];if(!it)return;if(t.dataset.f==='price'){it.price=Math.max(0,Math.round(+t.value||0));const el=$('co-items').querySelector('.co-tot b:last-of-type');if(el)el.textContent=money(coSum());coCalc();}else{it.name=t.value;}return;}
+ if(t.id==='co-addsel'&&t.value){const [k,v]=t.value.split(':');if(k==='s'){const x=D.services.find(y=>y.id===v);if(x)U.coItems.push({kind:'svc',name:x.name,price:coP(x,U.coVip)});}else if(k==='a'){const x=D.addons.find(y=>(y.id||y.name)===v);if(x)U.coItems.push({kind:'add',name:x.name,price:coP(x,U.coVip)});}else U.coItems.push({kind:'other',name:'',price:0});t.value='';coRender();const ins=[...document.querySelectorAll('.co-nm')];if(k==='c'&&ins.length)ins[ins.length-1].focus();return;}
  if(t.dataset.coadd!==undefined){if(U.coBase&&U.coBase.svc!=null){const sum=U.coBase.svc+[...document.querySelectorAll('[data-coadd]:checked')].reduce((s,x)=>s+(+x.dataset.p||0),0);$('co-price').value=sum;const lv=lvDisc(U.edit.b.phone);$('co-disc').value=Math.round(sum*(100-lv.disc)/100);}coCalc();return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.pc&&t.type==='checkbox'){MK().points[t.dataset.pc]=t.checked;return;}
@@ -1308,6 +1328,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('input',e=>{
  const t=e.target;
+ if(t.dataset.coi!==undefined){const it=U.coItems&&U.coItems[+t.dataset.coi];if(!it)return;if(t.dataset.f==='price'){it.price=Math.max(0,Math.round(+t.value||0));const el=document.querySelector('#co-items .co-tot b:last-of-type');if(el)el.textContent=money(coSum());coCalc();}else it.name=t.value;return;}
  if(t.dataset.k&&t.tagName==='INPUT'){U[t.dataset.k]=t.value;render();return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.lv){const[i,k]=t.dataset.lv.split(':');MK().levels[+i][k]=k==='name'?t.value:+t.value||0;return;}
