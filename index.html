@@ -181,7 +181,8 @@ select{width:100%;font:16px var(--fb),"Noto Sans TC",sans-serif;color:var(--ink)
 .gal{position:relative;background:var(--soft)}
 .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .track::-webkit-scrollbar{display:none}
-.track>div{flex:0 0 100%;min-width:0;scroll-snap-align:center;height:min(62vh,100vw,560px);display:grid;place-items:center}
+.track>div{flex:0 0 100%;min-width:0;scroll-snap-align:center;aspect-ratio:1/1;max-height:min(70vh,560px);display:grid;place-items:center}
+.gal{max-width:min(70vh,560px);margin:0 auto}
 .track img{width:100%;height:100%;object-fit:cover;display:block}
 .track .ph svg{width:120px;height:76px;color:var(--gold)}
 .dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
