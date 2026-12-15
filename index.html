@@ -619,8 +619,9 @@ addEventListener('hashchange',()=>location.reload());
  await initLiff(!ADMIN);
  if(!r)r=await api('config',{},true);
  if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+'｜線上預約';}else S.err=r.error;
- if(!ADMIN&&!DEMO&&idToken)api('member',{idToken}).then(m=>{if(m&&m.ok&&m.mk){S.mk=m.mk;if(B.open)renderModal();else render();}}).catch(()=>{});
- else{const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');setTimeout(()=>goCard(pay),400);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}if(!DEMO&&idToken)api('member',{idToken}).then(r=>{if(r.ok&&r.member){const m=r.member;if(!B.f.name)B.f.name=m.name||'';if(!B.f.phone)B.f.phone=m.phone||'';if(!B.f.birthday)B.f.birthday=m.birthday||'';}});render();}
+ // 會員資料在背景載入（行銷內容、自動帶入姓名電話），不擋住畫面
+ if(!ADMIN&&!DEMO&&idToken)api('member',{idToken}).then(m=>{if(!m||!m.ok)return;if(m.member){const x=m.member;if(!B.f.name)B.f.name=x.name||'';if(!B.f.phone)B.f.phone=x.phone||'';if(!B.f.birthday)B.f.birthday=x.birthday||'';}if(m.mk){S.mk=m.mk;if(B.open)renderModal();else if(S.tab!=='mine')render();}}).catch(()=>{});
+ {const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');goCard(pay);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
 })();
 }
 </script>
