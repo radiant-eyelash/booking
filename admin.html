@@ -440,8 +440,7 @@ async function drawStory(days,a,b,g){
   if(has){x.fillStyle=INK;x.beginPath();x.arc(cx,cy,26,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font=`700 24px ${MONO}`;x.fillText(num,cx,cy+1);}
   else{x.fillStyle=d?SOFT:FAINT;x.font=`700 24px ${MONO}`;x.fillText(num,cx,cy+1);}
   if(!d)continue;
-  if(!d.open){x.fillStyle=SOFT;x.font=`500 ${Math.round(lh*0.9)}px ${SER}`;x.fillText('休',cx,cy+34+lh*0.6);continue;}
-  if(!ls.length){x.fillStyle=FAINT;x.font=`500 ${Math.round(lh*0.8)}px ${SER}`;x.fillText('滿',cx,cy+34+lh*0.6);continue;}
+  if(!d.open||!ls.length){x.fillStyle='#6b5e57';x.font=`700 ${Math.round(lh*0.9)}px ${SER}`;x.fillText(!d.open?'休':'滿',cx,cy+34+lh*0.6);continue;}
   x.fillStyle=INK;sp(1);ls.forEach((t,j)=>{let f=fs;x.font=`600 ${f}px ${MONO}`;while(f>14&&x.measureText(t).width>cw-6){f--;x.font=`600 ${f}px ${MONO}`;}x.fillText(t,cx+1,cy+34+lh*(j+0.6));});sp(0);
  }
  return cv;
