@@ -170,7 +170,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-15e';                         // 這版後台需要的後端版本
+const NEED='2026-12-15f';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -253,14 +253,18 @@ async function call(action,data){
   return j;
  }catch(e){return{ok:false,error:'連不到這間店的後端，請檢查網址或網路'};}
 }
-async function reload(quiet){const r=await call('adminData');if(r.ok){D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';if(U.cym&&U.cym+'-01'<addDays(D.today,-60))setTimeout(()=>loadOlder(U.cym+'-01'),0);}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
+// 後台資料存一份在這台裝置：下次打開先秀上次的畫面，最新資料在背景更新
+const DK=()=>'lash-D:'+(store().api||'');
+function cacheD(r){try{localStorage.setItem(DK(),JSON.stringify(r));}catch(e){try{localStorage.removeItem(DK());}catch(_){}}}
+function cachedD(){try{const x=JSON.parse(localStorage.getItem(DK())||'null');return x&&x.ok?x:null;}catch(e){return null;}}
+async function reload(quiet){const r=await call('adminData');U.stale=false;if(r.ok){cacheD(r);D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';if(U.cym&&U.cym+'-01'<addDays(D.today,-60))setTimeout(()=>loadOlder(U.cym+'-01'),0);}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
 async function login(){
  const pw=$('lg-pw').value,sel=$('lg-store');if(sel)cur=+sel.value;
  store().pw=pw;store().remember=$('lg-rem').checked;U.busy=true;U.err='';render();
  const ok=await reload();U.busy=false;if(ok)saveStores();else render();
 }
-function logout(){store().pw='';store().remember=false;saveStores();D=null;render();}
-async function switchStore(i){cur=+i;saveStores();D=null;U.menu=null;U.rep=null;if(store().pw){U.busy=true;render();await reload();U.busy=false;}render();}
+function logout(){try{localStorage.removeItem(DK());}catch(e){}store().pw='';store().remember=false;saveStores();D=null;render();}
+async function switchStore(i){cur=+i;saveStores();D=null;U.menu=null;U.rep=null;if(store().pw){const c=cachedD();if(c){D=c;U.stale=true;render();await reload(true);return;}U.busy=true;render();await reload();U.busy=false;}render();}
 
 /* ========== 共用資料 ========== */
 const staffName=id=>{const s=D&&D.staff.find(x=>x.id===id);return s?s.name:'';};
@@ -279,7 +283,7 @@ function render(){
  else{
   const [t1,t2]=navTitle(),view=VIEW[U.s]||VIEW[U.v]||(()=>'');
   app.innerHTML=`<div class="shell"><aside class="side" id="side">${sideView()}</aside><div class="dim" id="dim" data-a="closeSide"></div>
-  <main class="main"><header class="top"><button class="burger" data-a="openSide" aria-label="開啟選單">${IC.menu}</button><h1>${esc(t2||t1)}<span class="crumb">${esc(store().name)}${t2?' ・ '+esc(t1):''}</span></h1><button class="btn sm ghost top-ref" data-a="pageRefresh" aria-label="重新整理頁面">⟳ 重新整理</button></header>
+  <main class="main"><header class="top"><button class="burger" data-a="openSide" aria-label="開啟選單">${IC.menu}</button><h1>${esc(t2||t1)}<span class="crumb">${esc(store().name)}${t2?' ・ '+esc(t1):''}</span></h1><button class="btn sm ghost top-ref" data-a="pageRefresh" aria-label="重新整理頁面">${U.stale?spin+' 更新中':'⟳ 重新整理'}</button></header>
   <div class="content">${banners()}${view()}</div></main></div>`;
  }
  if(aid){const el=$(aid);if(el&&el!==ae){el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos);}catch(_){}}}
@@ -1326,7 +1330,7 @@ window.addEventListener('beforeunload',e=>{if(U.dirty){e.preventDefault();e.retu
 
 /* ========== 開始 ========== */
 fromHash();
-(async()=>{if(store().pw){U.busy=true;render();await reload();U.busy=false;}render();})();
+(async()=>{if(store().pw){const c=cachedD();if(c){D=c;U.stale=true;render();await reload(true);return;}U.busy=true;render();await reload();U.busy=false;}render();})();
 
 </script>
 </body>
