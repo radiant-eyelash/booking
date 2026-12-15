@@ -378,7 +378,7 @@ function linksRow(){const L=cfg.links||{};const it=[['instagram',I.ig,'Instagram
 function render(){
  if(!cfg){app.innerHTML=`<div class="wrap"><div class="err">${esc(S.err||'載入失敗')}</div></div>`;return;}
  if(cfg.testMode&&!QS.has('preview')){app.innerHTML=hero().replace(/<button[^]*?<\/button>/,'')+`<div class="wrap"><div class="card" style="text-align:center;padding:36px 18px"><h2 style="margin:0 0 8px">即將開放</h2><p class="sub">線上預約即將開放，敬請期待 🌿</p></div>${linksRow()}</div>`;return;}
- let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}服務 <span class="n">${cfg.services.length}</span></button><button data-a="tab" data-v="contact" class="${S.tab==='contact'?'on':''}">${I.phone.replace('<svg','<svg width="16" height="16"')}聯絡</button><button data-a="tab" data-v="mine" class="${S.tab==='mine'?'on':''}">${I.user}會員中心</button></nav>${marq()}<div class="wrap">`;
+ let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}款式介紹 <span class="n">${cfg.services.length}</span></button>${S.tab==='mine'?`<button data-a="tab" data-v="mine" class="on">${I.user}我的預約</button>`:''}</nav>${marq()}<div class="wrap">`;
  h+=S.tab==='svc'?svcView():S.tab==='contact'?contactView():mineView();
  if(DEMO)h+=`<p class="demo">示範模式：資料只存在這個畫面，不會真的送出。</p>`;
  app.innerHTML=h+'</div>';
@@ -614,11 +614,19 @@ addEventListener('hashchange',()=>location.reload());
 
 /* ---------- 啟動 ---------- */
 (async()=>{
+ // 加快開頁：設定和 LINE 登入同時進行；上次存下的設定先拿來畫面，最新的回來再更新
+ const CK='lash-cfg:'+CONFIG.API_URL;
+ const useCfg=x=>{cfg=x;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(y=>y.on!==false);cfg.addons=(cfg.addons||[]).filter(y=>y.on!==false);}document.title=(cfg.shop||'美睫')+'｜線上預約';};
+ let cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||'null');if(!cached||!cached.ok)cached=null;}catch(_){}
+ const fresh=api('config',{},true).then(x=>{if(x&&x.ok){try{localStorage.setItem(CK,JSON.stringify(x));}catch(_){}}return x;});
+ const QS0=new URLSearchParams(location.search),plain=!QS0.get('pay')&&!QS0.get('tab')&&!QS0.get('bind');
+ if(cached&&plain&&!ADMIN){useCfg(JSON.parse(JSON.stringify(cached)));render();}
  let r=null;
- if(OVR&&!CONFIG.LIFF_ID){r=await api('config',{},true);const m=r.ok&&String(r.liff||'').match(/liff\.line\.me\/([\w]+-[\w]+)/);if(m)CONFIG.LIFF_ID=m[1];}
+ if(OVR&&!CONFIG.LIFF_ID){r=cached||await fresh;const m=r.ok&&String(r.liff||'').match(/liff\.line\.me\/([\w]+-[\w]+)/);if(m)CONFIG.LIFF_ID=m[1];}
  await initLiff(!ADMIN);
- if(!r)r=await api('config',{},true);
- if(r.ok){cfg=r;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(x=>x.on!==false);cfg.addons=(cfg.addons||[]).filter(x=>x.on!==false);}document.title=(cfg.shop||'美睫')+'｜線上預約';}else S.err=r.error;
+ if(cached){r=JSON.parse(JSON.stringify(cached));fresh.then(x=>{if(!x||!x.ok)return;useCfg(x);if(B.open)return;if(S.tab==='mine')return;render();});}
+ else r=await fresh;
+ if(r.ok)useCfg(r);else S.err=r.error;
  // 會員資料在背景載入（行銷內容、自動帶入姓名電話），不擋住畫面
  if(!ADMIN&&!DEMO&&idToken)api('member',{idToken}).then(m=>{if(!m||!m.ok)return;if(m.member){const x=m.member;if(!B.f.name)B.f.name=x.name||'';if(!B.f.phone)B.f.phone=x.phone||'';if(!B.f.birthday)B.f.birthday=x.birthday||'';}if(m.mk){S.mk=m.mk;if(B.open)renderModal();else if(S.tab!=='mine')render();}}).catch(()=>{});
  {const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');goCard(pay);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
