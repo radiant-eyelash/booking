@@ -412,34 +412,28 @@ async function drawStory(days,a,b,g){
  const all=g.title+'日一二三四五六休滿空檔月週本下近期'+'AVAILABLE·0123456789';
  try{await Promise.all(['700','500'].map(w=>document.fonts.load(`${w} 40px "Noto Serif TC"`,all)));}catch(e){}
  const sp=v=>{try{x.letterSpacing=v+'px';}catch(e){}};
- // 背景：黑色 70%＋白字店標（不變）
- x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,W,H);
- const logo=await loadImg('assets/story-logo-w.png?v=1').catch(()=>null);
+ // 背景透明，只畫白色拱門區塊
  // 月曆格子
  const s0=addDays(a,-wday(a)),e0=addDays(b,6-wday(b)),weeks=(daysBetween(s0,e0)+1)/7,map={};days.forEach(d=>map[d.date]=d);
  const lists={};let maxL=1;days.forEach(d=>{let ls=d.times.slice();if(ls.length>4)ls=mergeRuns(ls,+((D.rules||{})['時段間隔'])||30);if(ls.length>4)ls=ls.slice(0,3).concat(['+'+(ls.length-3)]);lists[d.date]=ls;maxL=Math.max(maxL,ls.length);});
- const PX=100,PW=W-PX*2,R=PW/2,HEAD=R+175,LOGO=418,BOT=24;
- // 先用標準大小排；放不下就把字縮小，再不夠就把店標縮小、整塊往上移
- let lh=34;const rowH=l=>58+l*maxL+16;
- while(lh>29&&HEAD+rowH(lh)*weeks+50>H-BOT-LOGO-12)lh--;
- const rh=rowH(lh),PH=HEAD+rh*weeks+50;
- let PY=Math.max(LOGO+12,Math.round(LOGO+12+(H-BOT-LOGO-12-PH)/2));
- if(PY+PH>H-BOT)PY=H-BOT-PH;
- const ls0=Math.max(.45,Math.min(1,(PY-30)/(LOGO-18)));
- if(logo){const lw=logo.width*ls0,lhh=logo.height*ls0;x.drawImage(logo,(W-lw)/2,ls0>=1?18:Math.max(10,(PY-10-lhh)/2),lw,lhh);}
+ const PX=90,PW=W-PX*2,R=PW/2,HEAD=R+175,TOPM=60,BOT=60;
+ // 白色區塊拉長：盡量用滿整張圖的高度，每一列平均分配
+ const area=H-TOPM-BOT-HEAD-60;
+ let rh=Math.min(area/weeks,62+42*maxL+60),lh=Math.max(26,Math.min(42,(rh-74)/maxL));
+ const PH=H-TOPM-BOT,PY=TOPM,GOFF=Math.max(0,(area-rh*weeks)/2);   // 區塊固定拉滿，月曆放中間
  // 拱門白色區塊
  const arch=(ins)=>{const X=PX+ins,Y=PY+ins,w=PW-ins*2,h=PH-ins*2,r=w/2;x.beginPath();x.moveTo(X,Y+h);x.lineTo(X,Y+r);x.arc(X+r,Y+r,r,Math.PI,0);x.lineTo(X+w,Y+h);x.closePath();};
- x.save();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=40;arch(0);x.fillStyle='rgba(250,248,245,.86)';x.fill();x.restore();
+ x.save();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=40;arch(0);x.fillStyle='rgba(250,248,245,.7)';x.fill();x.restore();
  arch(0);x.strokeStyle='rgba(120,105,95,.55)';x.lineWidth=3;x.stroke();
  arch(18);x.strokeStyle='rgba(120,105,95,.3)';x.lineWidth=1.5;x.stroke();
  x.textBaseline='middle';x.textAlign='center';
- sp(14);x.font=`500 26px ${MONO}`;x.fillStyle=SOFT;x.fillText(`AVAILABLE · ${a.slice(0,4)}`,W/2+7,PY+R-110);sp(0);
- x.font=`700 100px ${SER}`;x.fillStyle=INK;x.fillText(g.title,W/2,PY+R-12);
- const dy=PY+R+62;x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(W/2-160,dy);x.lineTo(W/2-28,dy);x.moveTo(W/2+28,dy);x.lineTo(W/2+160,dy);x.stroke();
+ sp(14);x.font=`500 26px ${MONO}`;x.fillStyle=SOFT;x.fillText(`AVAILABLE · ${a.slice(0,4)}`,W/2+7,PY+GOFF+R-110);sp(0);
+ x.font=`700 100px ${SER}`;x.fillStyle=INK;x.fillText(g.title,W/2,PY+GOFF+R-12);
+ const dy=PY+GOFF+R+62;x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(W/2-160,dy);x.lineTo(W/2-28,dy);x.moveTo(W/2+28,dy);x.lineTo(W/2+160,dy);x.stroke();
  x.fillStyle=INK;x.beginPath();x.moveTo(W/2,dy-12);x.lineTo(W/2+12,dy);x.lineTo(W/2,dy+12);x.lineTo(W/2-12,dy);x.closePath();x.fill();
- const gx=PX+40,cw=(PW-80)/7,top=PY+HEAD;
+ const gx=PX+40,cw=(PW-80)/7,top=PY+HEAD+GOFF;
  x.font=`700 34px ${SER}`;for(let i=0;i<7;i++){x.fillStyle=INK;x.fillText(WD[i],gx+cw*i+cw/2,top-52);}
- const fs=Math.min(30,Math.round(lh*0.86));
+ const fs=Math.min(34,Math.round(lh*0.84));
  for(let w=0;w<weeks;w++)for(let i=0;i<7;i++){const ds=addDays(s0,w*7+i),d=map[ds],cx=gx+cw*i+cw/2,Y=top+rh*w,cy=Y+26;
   const ls=d?lists[ds]:[],has=!!(d&&d.open&&ls.length);
   const num=+ds.slice(8)===1&&w?`${+ds.slice(5,7)}/1`:String(+ds.slice(8));
