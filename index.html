@@ -210,7 +210,7 @@ select{width:100%;font:16px var(--fb),"Noto Sans TC",sans-serif;color:var(--ink)
 <body>
 <div id="app"><p class="empty"><span class="spin"></span> 載入中…</p></div>
 <div id="modal"></div>
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
 <script>
 {
 /* ====== 設定：部署後填入 ====== */
@@ -220,7 +220,7 @@ const CONFIG={
 };
 /* ============================== */
 // 多店共用：網址加上 ?api=（那間店的後端網址）就會變成那間店的預約頁；&liff= 可指定 LIFF 編號
-const QS=new URLSearchParams(location.search);
+const QS=new URLSearchParams(location.search);(()=>{const st=QS.get('liff.state');if(st){try{new URLSearchParams(st.replace(/^[^?]*\?/,'')).forEach((v,k)=>QS.set(k,v));}catch(_){}}})();
 let OVR=false;
 (function(){let o={};try{o=JSON.parse(sessionStorage.getItem('lash-shop')||'{}');}catch(e){}
  if(QS.get('api'))o={api:QS.get('api'),liff:QS.get('liff')||''};
@@ -360,7 +360,9 @@ function reloginOnce(){
  toast('正在重新登入 LINE…');setTimeout(()=>{try{if(liff.isLoggedIn())liff.logout();}catch(_){}liff.login({redirectUri:location.href});},800);
 }
 async function initLiff(force){
- if(DEMO||!CONFIG.LIFF_ID||!window.liff)return;
+ if(DEMO||!CONFIG.LIFF_ID)return;
+ if(!window.liff)await new Promise(r=>{const x=document.createElement('script');x.src='https://static.line-scdn.net/liff/edge/2/sdk.js';x.onload=r;x.onerror=r;document.head.appendChild(x);});
+ if(!window.liff)return;
  try{if(!liffReady){await liff.init({liffId:CONFIG.LIFF_ID});liffReady=true;}
   if(!liff.isLoggedIn()){if(force)liff.login({redirectUri:location.href});return;}
   idToken=liff.getIDToken()||'line';
@@ -372,13 +374,14 @@ let cfg=null;
 const S={tab:'svc',mine:null};
 const B={open:false,step:1,svc:null,add:[],dates:null,date:'',slots:null,time:'',f:{name:'',phone:'',birthday:'',first:'是',note:'',last5:''},pm:'',consent:false,agree:false,busy:false,err:'',result:null};
 const marq=()=>cfg.recent&&cfg.recent.length?`<div class="marq" aria-label="剛剛有人預約"><div>${cfg.recent.concat(cfg.recent).map(x=>`<span>🌸 ${esc(x.name)} 剛剛預約了 ${esc(x.service)}</span>`).join('')}</div></div>`:'';
-const hero=()=>`<div class="hero"><div class="logo">${pic(cfg.logo)}</div><h1>${esc(cfg.shop)}</h1><div class="pills">${cfg.hours?`<span class="pill">${I.clock}${esc(cfg.hours)}</span>`:''}${cfg.phone?`<a class="pill" href="tel:${esc(cfg.phone.replace(/\D/g,''))}">${I.phone}${esc(cfg.phone)}</a>`:''}${cfg.address?`<span class="pill">${I.pin}${esc(cfg.address)}</span>`:''}</div>${ADMIN?'':`<button class="cta" data-a="jump">${I.cal}選擇服務預約</button>`}</div>`;
+const heroFull=()=>`<div class="hero"><div class="logo">${pic(cfg.logo)}</div><h1>${esc(cfg.shop)}</h1><div class="pills">${cfg.hours?`<span class="pill">${I.clock}${esc(cfg.hours)}</span>`:''}${cfg.phone?`<a class="pill" href="tel:${esc(cfg.phone.replace(/\D/g,''))}">${I.phone}${esc(cfg.phone)}</a>`:''}${cfg.address?`<span class="pill">${I.pin}${esc(cfg.address)}</span>`:''}</div>${ADMIN?'':`<button class="cta" data-a="jump">${I.cal}選擇服務預約</button>`}</div>`;
+const hero=()=>`<div class="hero"><div class="logo">${pic(cfg.logo)}</div><h1>${esc(cfg.shop)}</h1></div>`;
 function linksRow(){const L=cfg.links||{};const it=[['instagram',I.ig,'Instagram'],['line',I.chat,'LINE'],['map',I.pin,'Google 地圖'],['email',I.mail,'Email']].filter(x=>L[x[0]]);
  return it.length?`<div class="links">${it.map(([k,ic,t])=>`<a class="lk" href="${esc(k==='email'?'mailto:'+L[k]:L[k])}" target="_blank" rel="noopener">${ic}${t}</a>`).join('')}</div>`:'';}
 function render(){
  if(!cfg){app.innerHTML=`<div class="wrap"><div class="err">${esc(S.err||'載入失敗')}</div></div>`;return;}
  if(cfg.testMode&&!QS.has('preview')){app.innerHTML=hero().replace(/<button[^]*?<\/button>/,'')+`<div class="wrap"><div class="card" style="text-align:center;padding:36px 18px"><h2 style="margin:0 0 8px">即將開放</h2><p class="sub">線上預約即將開放，敬請期待 🌿</p></div>${linksRow()}</div>`;return;}
- let h=hero()+`<nav class="bar"><button data-a="tab" data-v="svc" class="${S.tab==='svc'?'on':''}">${I.list}款式介紹 <span class="n">${cfg.services.length}</span></button>${S.tab==='mine'?`<button data-a="tab" data-v="mine" class="on">${I.user}我的預約</button>`:''}</nav>${marq()}<div class="wrap">`;
+ let h=hero()+(S.tab==='svc'?'':`<nav class="bar"><button data-a="tab" data-v="svc">${I.list}款式介紹</button><button data-a="tab" data-v="mine" class="on">${I.user}我的資料</button></nav>`)+`<div class="wrap">`;
  h+=S.tab==='svc'?svcView():S.tab==='contact'?contactView():mineView();
  if(DEMO)h+=`<p class="demo">示範模式：資料只存在這個畫面，不會真的送出。</p>`;
  app.innerHTML=h+'</div>';
@@ -388,14 +391,13 @@ const lineUrl=()=>((cfg&&cfg.links)||{}).line||'';
 function lineBookBar(){return webOk()?'':`<div class="linebook"><span>📲 預約請到 LINE 官方帳號，按選單的「立即預約」</span>${lineUrl()?`<a href="${esc(lineUrl())}" target="_blank" rel="noopener">開啟 LINE</a>`:''}</div>`;}
 let FOLD=(()=>{try{return JSON.parse(localStorage.getItem('lash-fold')||'{}');}catch(e){return{};}})();
 function svcView(){
- let h=`<div class="notice">${esc(cfg.notice||'')}</div>${linksRow()}${lineBookBar()}`;
- if(webOk()&&cfg.deposit&&cfg.deposit.hours)h+=`<p class="cat" style="margin-top:0">預約需支付定金，超過${cfg.deposit.hours}小時未付款系統自動取消。</p>`;
+ let h=cfg.notice?`<div class="notice">${esc(cfg.notice)}</div>`:'';
  const cats=(cfg.cats||[]).filter(c=>cfg.services.some(s=>s.cat===c));cfg.services.forEach(s=>{if(!cats.includes(s.cat))cats.push(s.cat);});
  const uz=+(localStorage.getItem('lash-uz')||1);
- h+=`<div class="tools"><span class="sub" style="margin-right:auto">文字大小</span>${[[0.9,'小'],[1,'中'],[1.15,'大'],[1.3,'特大']].map(([v,t])=>`<button class="${Math.abs(uz-v)<.01?'on':''}" data-a="uz" data-v="${v}">${t}</button>`).join('')}<button data-a="foldAll" data-v="${cats.every(c=>FOLD[c])?'0':'1'}">${cats.every(c=>FOLD[c])?'全部展開':'全部收合'}</button></div>`;
+
  for(const c of cats){const list=cfg.services.filter(s=>s.cat===c),closed=!!FOLD[c];
   h+=`<div class="cat fold ${closed?'closed':''}" id="cat-${cats.indexOf(c)}" data-a="fold" data-v="${esc(c)}" role="button" tabindex="0" aria-expanded="${!closed}">${esc(c)} <span class="cnt">${list.length}</span><span class="arr">▾</span></div>`;
-  if(!closed)h+=list.map(s=>`<div class="svc" data-a="view" data-id="${esc(s.id)}" role="button" tabindex="0" aria-label="查看 ${esc(s.name)} 的照片和說明"><div class="thumb">${pic(s.img)}</div><div><h3>${esc(s.name)}</h3><p class="d">${esc(s.desc)}</p><div class="meta"><span class="price">${money(s.price)}</span>${s.member?`<span class="mem">會員價 ${money(s.member)}</span>`:''}<span class="dur">${I.clock}${s.dur} 分鐘</span></div></div>${webOk()?`<button class="go" data-a="pick" data-id="${esc(s.id)}">預約</button>`:''}</div>`).join('');}
+  if(!closed)h+=list.map(s=>`<div class="svc" data-a="view" data-id="${esc(s.id)}" role="button" tabindex="0" aria-label="查看 ${esc(s.name)} 的照片和說明"><div class="thumb">${pic(s.img)}</div><div><h3>${esc(s.name)}</h3><p class="d">${esc(s.desc)}</p><div class="meta"><span class="price">${money(s.price)}</span>${s.member?`<span class="mem">會員價 ${money(s.member)}</span>`:''}<span class="dur">${I.clock}${s.dur} 分鐘</span></div></div></div>`).join('');}
  return h;
 }
 function contactView(){
@@ -455,7 +457,7 @@ function renderView(){
  ${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="${i===P.i?'on':''}" data-a="vThumb" data-i="${i}" aria-label="第 ${i+1} 張"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
  <div class="vinfo"><h2>${esc(s.name)}</h2><div class="meta"><span class="vprice">${money(s.price)}</span><span class="dur">${I.clock}${s.dur} 分鐘</span></div>
  ${s.member?`<p class="vmem">【會員價 ${money(s.member)}】</p>`:''}${s.desc?`<p class="vdesc">${esc(s.desc)}</p>`:''}</div></div>
- <div class="sf"><div class="row">${webOk()?`<button class="b1" data-a="vBook">立即預約</button>`:lineUrl()?`<a class="b1" style="text-decoration:none;display:flex;align-items:center;justify-content:center;background:#06c755;color:#fff" href="${esc(lineUrl())}" target="_blank" rel="noopener">到 LINE 預約</a>`:`<p class="sub" style="margin:0;text-align:center;flex:1">預約請到 LINE 官方帳號按「立即預約」</p>`}</div></div></div></div>`;
+ </div></div>`;
  const tr=document.getElementById('vtrack');
  if(tr){if(P.i)tr.scrollLeft=P.i*tr.clientWidth;tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));if(i!==P.i){P.i=i;modal.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===i));modal.querySelectorAll('.thumbs button').forEach((d,k)=>d.classList.toggle('on',k===i));}},{passive:true});}
 }
@@ -614,22 +616,32 @@ addEventListener('hashchange',()=>location.reload());
 
 /* ---------- 啟動 ---------- */
 (async()=>{
- // 加快開頁：設定和 LINE 登入同時進行；上次存下的設定先拿來畫面，最新的回來再更新
+ // 從 LINE 進來時，參數會包在 liff.state 裡
+ const QA=new URLSearchParams(location.search);const st=QA.get('liff.state');if(st){try{new URLSearchParams(st.replace(/^[^?]*\?/,'')).forEach((v,k)=>QA.set(k,v));}catch(_){}}
+ // ① 付定金：直接帶去藍新刷卡頁，不載入其他東西
+ const pay=QA.get('pay');
+ if(pay&&!DEMO){
+  app.innerHTML=`<div class="wrap"><div class="card" style="text-align:center;padding:48px 18px"><span class="spin"></span><h2 style="margin:16px 0 6px">正在前往刷卡頁…</h2><p class="sub">請稍候，不要關閉畫面</p></div></div>`;
+  const r=await api('cardPay',{id:pay});
+  if(!r.ok){app.innerHTML=`<div class="wrap"><div class="card" style="text-align:center;padding:48px 18px"><h2 style="margin:0 0 8px">無法前往刷卡</h2><p class="sub">${esc(r.error||'請稍後再試')}</p><p class="sub">有問題請直接在 LINE 聊天室留言給我們。</p></div></div>`;return;}
+  const fm=document.createElement('form');fm.method='POST';fm.action=r.gateway;
+  for(const k in r.fields){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=r.fields[k];fm.appendChild(i);}
+  document.body.appendChild(fm);fm.submit();return;
+ }
  const CK='lash-cfg:'+CONFIG.API_URL;
- const useCfg=x=>{cfg=x;applyLook(cfg.look);if(!ADMIN){cfg.services=cfg.services.filter(y=>y.on!==false);cfg.addons=(cfg.addons||[]).filter(y=>y.on!==false);}document.title=(cfg.shop||'美睫')+'｜線上預約';};
+ const useCfg=x=>{cfg=x;applyLook(cfg.look);cfg.services=cfg.services.filter(y=>y.on!==false);cfg.addons=(cfg.addons||[]).filter(y=>y.on!==false);document.title=(cfg.shop||'美睫')+'｜款式介紹';};
  let cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||'null');if(!cached||!cached.ok)cached=null;}catch(_){}
  const fresh=api('config',{},true).then(x=>{if(x&&x.ok){try{localStorage.setItem(CK,JSON.stringify(x));}catch(_){}}return x;});
- const QS0=new URLSearchParams(location.search),plain=!QS0.get('pay')&&!QS0.get('tab')&&!QS0.get('bind');
- if(cached&&plain&&!ADMIN){useCfg(JSON.parse(JSON.stringify(cached)));render();}
- let r=null;
- if(OVR&&!CONFIG.LIFF_ID){r=cached||await fresh;const m=r.ok&&String(r.liff||'').match(/liff\.line\.me\/([\w]+-[\w]+)/);if(m)CONFIG.LIFF_ID=m[1];}
- await initLiff(!ADMIN);
- if(cached){r=JSON.parse(JSON.stringify(cached));fresh.then(x=>{if(!x||!x.ok)return;useCfg(x);if(B.open)return;if(S.tab==='mine')return;render();});}
- else r=await fresh;
- if(r.ok)useCfg(r);else S.err=r.error;
- // 會員資料在背景載入（行銷內容、自動帶入姓名電話），不擋住畫面
- if(!ADMIN&&!DEMO&&idToken)api('member',{idToken}).then(m=>{if(!m||!m.ok)return;if(m.member){const x=m.member;if(!B.f.name)B.f.name=x.name||'';if(!B.f.phone)B.f.phone=x.phone||'';if(!B.f.birthday)B.f.birthday=x.birthday||'';}if(m.mk){S.mk=m.mk;if(B.open)renderModal();else if(S.tab!=='mine')render();}}).catch(()=>{});
- {const pay=new URLSearchParams(location.search).get('pay');if(cfg&&pay&&(DEMO||idToken)){S.tab='mine';loadMine();toast('正在前往刷卡頁…');goCard(pay);return;}const t=new URLSearchParams(location.search).get('tab');if(cfg&&(t==='mine'||t==='contact'||t==='member')){S.tab=t==='member'?'mine':t;if(new URLSearchParams(location.search).get('edit'))S.wantEdit=true;if(S.tab==='mine'&&(DEMO||idToken)){loadMine();return;}}render();}
+ // ② 填寫／修改會員資料（從 LINE 聊天室的按鈕進來才會用到）
+ const t=QA.get('tab');
+ if(t==='mine'||QA.get('bind')){
+  let r=cached;if(OVR&&!CONFIG.LIFF_ID){r=r||await fresh;const m=r.ok&&String(r.liff||'').match(/liff\.line\.me\/([\w]+-[\w]+)/);if(m)CONFIG.LIFF_ID=m[1];}
+  await initLiff(true);if(!r)r=await fresh;if(r.ok)useCfg(r);else{S.err=r.error;render();return;}
+  S.tab='mine';if(QA.get('edit'))S.wantEdit=true;if(DEMO||idToken){loadMine();return;}render();return;
+ }
+ // ③ 款式介紹：只有圖片和文字，不登入、不讀會員資料
+ if(cached){useCfg(cached);render();fresh.then(x=>{if(x&&x.ok&&!P.id){useCfg(x);render();}});return;}
+ const r=await fresh;if(r.ok)useCfg(r);else S.err=r.error;render();
 })();
 }
 </script>
