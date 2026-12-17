@@ -373,14 +373,16 @@ function storyRange(k){const t=D.today;
  return[U.sgFrom||t,U.sgTo||addDays(t,13)];}
 function storyTitle(k,a,b){const m=+a.slice(5,7);return{week:'本週空檔',nweek:'下週空檔',month:m+'月空檔',nmonth:m+'月空檔'}[k]||(a.slice(0,7)===b.slice(0,7)?m+'月空檔':'近期空檔');}
 function openStory(){
- U.sg=U.sg||{k:'week',dur:120,staff:''};const g=U.sg,[a,b]=storyRange(g.k);if(!g.pick)g.pick=SG_TIMES.slice();
+ U.sg=U.sg||{k:'week',dur:180,staff:''};const g=U.sg,[a,b]=storyRange(g.k);if(!g.pick)g.pick=SG_TIMES.slice();if(!g.mode)g.mode='smart';
  openModal('匯出空檔圖（限時動態）',`<p class="sub">選好期間後按「產生圖片」，會做出 1080×1920（9:16）的 PNG，可以直接發 IG／LINE 限時動態。</p>
  <label>期間</label><div class="chips">${[['week','本週'],['nweek','下週'],['month','本月'],['nmonth','下個月'],['custom','自訂日期']].map(([k,s])=>`<button class="chip ${g.k===k?'on':''}" data-a="sgK" data-v="${k}">${s}</button>`).join('')}</div>
  ${g.k==='custom'?`<div class="grid g2"><div><label for="sg-from">從</label><input id="sg-from" type="date" value="${a}"></div><div><label for="sg-to">到（最多 62 天）</label><input id="sg-to" type="date" value="${b}"></div></div>`:`<p class="sub">${esc(nice(a))} ～ ${esc(nice(b))}</p>`}
  <div class="grid g2"><div><label for="sg-dur">以多長的服務計算空檔</label><select id="sg-dur">${[60,90,120,150,180].map(m=>`<option value="${m}" ${+g.dur===m?'selected':''}>${m} 分鐘</option>`).join('')}</select></div>
  ${D.staff.length?`<div><label for="sg-staff">服務人員</label><select id="sg-staff"><option value="">全部人員</option>${D.staff.map(s=>`<option value="${esc(s.id)}" ${g.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`:''}</div>
  <label class="check"><input id="sg-mg" type="checkbox" ${g.mg!==false?'checked':''}> 標示「＊睫毛管理」：一般款式排不下、但睫毛管理（${mgDur()} 分鐘）排得下的時段，時間後面加 ＊</label>
- <label>篩選時段（只顯示勾選的時間）</label><div class="chips">${SG_TIMES.map(t=>`<button class="chip ${g.pick.includes(t)?'on':''}" data-a="sgT" data-v="${t}">${t}</button>`).join('')}<button class="chip ${!g.pick.length?'on':''}" data-a="sgT" data-v="all">全部時段</button></div>
+ <label>時段怎麼排</label><div class="chips"><button class="chip ${g.mode==='smart'?'on':''}" data-a="sgM" data-v="smart">✨ 智慧排滿（推薦）</button><button class="chip ${g.mode==='fixed'?'on':''}" data-a="sgM" data-v="fixed">固定時段</button><button class="chip ${g.mode==='all'?'on':''}" data-a="sgM" data-v="all">全部可約時間</button></div>
+ <p class="sub" style="margin:6px 0 0">${g.mode==='smart'?`依每天已有的預約，從最早能約的時間開始，一個接一個排（每個預約之間留 ${sgGap()} 分鐘），算出那天最多能再接幾位；中間剩下的零碎時間，排得下睫毛管理就標 ＊。${(D.staff||[]).filter(x=>x.on).length>1&&!g.staff?'每位美睫師各自計算後合併。':''}`:g.mode==='fixed'?'只顯示勾選的固定時間，可以搭配 ＊睫毛管理。':'列出所有排得下的開始時間（時間會比較多）。'}</p>
+ ${g.mode==='fixed'?`<div class="chips" style="margin-top:6px">${SG_TIMES.map(t=>`<button class="chip ${g.pick.includes(t)?'on':''}" data-a="sgT" data-v="${t}">${t}</button>`).join('')}</div>`:''}
  <div id="sg-out" style="margin-top:14px;text-align:center"></div>`,
  `<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="sgMake">產生圖片</button>`);
 }
@@ -388,7 +390,10 @@ const SG_TIMES=['11:00','14:30','18:00'];
 function sgRead(){const g=U.sg;if($('sg-from')){U.sgFrom=$('sg-from').value;U.sgTo=$('sg-to').value;}
  g.dur=+$('sg-dur').value;g.staff=$('sg-staff')?$('sg-staff').value:'';g.mg=$('sg-mg')?$('sg-mg').checked:g.mg;g.title=storyTitle(g.k,...storyRange(g.k));}
 // 睫毛管理需要的時間（服務項目裡名稱有「睫毛管理」的，取最短的）
-function mgDur(){const l=(D.services||[]).filter(x=>/睫毛管理/.test(x.name)&&x.dur>0).map(x=>x.dur);return l.length?Math.min(...l):90;}
+function mgDur(){const l=(D.services||[]).filter(x=>/睫毛管理/.test(x.name)&&x.dur>0).map(x=>x.dur);return l.length?Math.max(...l):90;}
+function sgGap(){return +((D.rules||{})['預約間隔分鐘'])||30;}
+// 智慧排滿：從最早可約的時間開始一個接一個排（同長度的預約，這樣排能排最多）
+function packDay(starts,dur,gap,taken){const out=[],busy=(taken||[]).slice();starts.map(toMin).sort((x,y)=>x-y).forEach(t=>{if(busy.every(([s,e])=>t+dur+gap<=s||t>=e+gap)){out.push(t);busy.push([t,t+dur]);}});return {out,busy};}
 async function storyData(a,b,dur,staff){
  const r=await call('adminFree',{from:a,to:b,dur,staff});if(r.ok)return r.days;
  if(!/舊版/.test(r.error||''))throw new Error(r.error);
@@ -402,11 +407,23 @@ async function sgMake(){
  if(daysBetween(a,b)>61){toast('一次最多 62 天');return;}
  out.innerHTML=spin+' 正在計算空檔…';
  try{
-  const md=mgDur(),useMg=g.mg!==false&&md<g.dur&&g.pick.length>0;
-  const [days,mdays]=await Promise.all([storyData(a,b,g.dur,g.staff),useMg?storyData(a,b,md,g.staff):Promise.resolve(null)]);
-  const mm={};(mdays||[]).forEach(d=>mm[d.date]=d);
-  days.forEach(d=>{if(g.pick.length)d.times=d.times.filter(t=>g.pick.includes(t));
-   if(useMg&&mm[d.date]&&d.open){const extra=mm[d.date].times.filter(t=>g.pick.includes(t)&&!d.times.includes(t));d.times=d.times.concat(extra.map(t=>t+'*')).sort();}});
+  const md=mgDur(),gap=sgGap(),useMg=g.mg!==false&&md<g.dur&&g.mode!=='all';
+  let days;
+  if(g.mode==='smart'){
+   // 每位美睫師各自排，再合併
+   const st=g.staff?[g.staff]:((D.staff||[]).filter(x=>x.on).map(x=>x.id));const who=st.length?st:[''];
+   const per=await Promise.all(who.map(async sid=>{const [big,small]=await Promise.all([storyData(a,b,g.dur,sid),useMg?storyData(a,b,md,sid):Promise.resolve(null)]);return {big,small};}));
+   days=per[0].big.map((d0,i)=>{let open=false;const set=new Map();
+    per.forEach(({big,small})=>{const d=big[i];if(!d)return;open=open||d.open;if(!d.open)return;
+     const P=packDay(d.times,g.dur,gap);P.out.forEach(t=>set.set(toHM(t),''));
+     if(useMg&&small&&small[i]){const Q=packDay(small[i].times,md,gap,P.busy);Q.out.forEach(t=>{const k=toHM(t);if(!set.has(k))set.set(k,'*');});}});
+    return {date:d0.date,open,times:[...set.keys()].sort().map(k=>k+set.get(k))};});
+  }else{
+   const [d1,mdays]=await Promise.all([storyData(a,b,g.dur,g.staff),useMg?storyData(a,b,md,g.staff):Promise.resolve(null)]);days=d1;
+   const mm={};(mdays||[]).forEach(d=>mm[d.date]=d);
+   days.forEach(d=>{if(g.mode==='fixed')d.times=d.times.filter(t=>g.pick.includes(t));
+    if(useMg&&mm[d.date]&&d.open){const extra=mm[d.date].times.filter(t=>g.pick.includes(t)&&!d.times.includes(t));d.times=d.times.concat(extra.map(t=>t+'*')).sort();}});
+  }
   g.mgUsed=useMg&&days.some(d=>d.times.some(t=>/\*$/.test(t)));
   const cv=await drawStory(days,a,b,g);
   const url=cv.toDataURL('image/png');U.sgUrl=url;U.sgName=`空檔_${a}_${b}.png`;
@@ -426,7 +443,7 @@ async function drawStory(days,a,b,g){
  // 背景透明，只畫白色拱門區塊
  // 月曆格子
  const s0=addDays(a,-wday(a)),e0=addDays(b,6-wday(b)),weeks=(daysBetween(s0,e0)+1)/7,map={};days.forEach(d=>map[d.date]=d);
- const lists={};let maxL=1;days.forEach(d=>{let ls=d.times.slice();if(ls.length>4)ls=mergeRuns(ls,+((D.rules||{})['時段間隔'])||30);if(ls.length>4)ls=ls.slice(0,3).concat(['+'+(ls.length-3)]);lists[d.date]=ls;maxL=Math.max(maxL,ls.length);});
+ const lists={};let maxL=1;days.forEach(d=>{let ls=d.times.slice();if(ls.length>5&&!ls.some(t=>/\*$/.test(t)))ls=mergeRuns(ls,+((D.rules||{})['時段間隔'])||30);if(ls.length>5)ls=ls.slice(0,4).concat(['+'+(ls.length-4)]);lists[d.date]=ls;maxL=Math.max(maxL,ls.length);});
  const PX=90,PW=W-PX*2,R=PW/2,HEAD=R+225,TOPM=60,BOT=60;
  // 白色區塊拉長：盡量用滿整張圖的高度，每一列平均分配
  const area=H-TOPM-BOT-HEAD-(g.mgUsed?120:60);
@@ -1209,7 +1226,7 @@ const ACT={
  st:el=>setStatus(el.dataset.id,el.dataset.v),
  newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
- storyOpen:()=>openStory(),sgT:el=>{const g=U.sg,v=el.dataset.v;if(v==='all')g.pick=[];else{g.pick=g.pick.includes(v)?g.pick.filter(t=>t!==v):g.pick.concat([v]).sort();}sgRead();openStory();},pageRefresh:()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());},coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
+ storyOpen:()=>openStory(),sgM:el=>{sgRead();U.sg.mode=el.dataset.v;openStory();},sgT:el=>{const g=U.sg,v=el.dataset.v;if(v==='all')g.pick=[];else{g.pick=g.pick.includes(v)?g.pick.filter(t=>t!==v):g.pick.concat([v]).sort();}sgRead();openStory();},pageRefresh:()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());},coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
  rmon:el=>{U.rym=ymAdd(U.rym,+el.dataset.v);render();},
  rper:el=>{U.rp=el.dataset.v;render();},rcustom:()=>{U.rfrom=$('r-from').value;U.rto=$('r-to').value;render();},dmon:el=>{U.dym=ymAdd(U.dym,+el.dataset.v);render();},
