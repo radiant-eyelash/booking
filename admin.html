@@ -170,7 +170,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-17g';                         // 這版後台需要的後端版本
+const NEED='2026-12-17h';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -229,15 +229,13 @@ const U={v:'dash',s:'',busy:false,err:'',br:'up',bs:'',bst:'',q:'',cq:'',cf:'all
 const NAV=[
  ['dash','儀表板','dash'],
  ['bk','預約管理','cal',[['list','預約列表'],['cal','行事曆'],['new','新增預約']]],
- ['promo','推廣中心','mega'],
  ['report','報表','chart'],
  ['cust','顧客管理','users'],
  ['svc','服務與人員','lash',[['items','服務項目'],['staff','員工管理'],['shift','班表與請假'],['days','店休與營業日']]],
  ['member','會員與行銷','gift',[['ticket','票券與計次券'],['wallet','儲值金']]],
  ['line','LINE 官方帳號','chat',[['lset','LINE 設定'],['menu','選單設計'],['bot','聊天室預約']]],
  ['page','公開頁面','page',[['design','店面設計']]],
- ['sys','系統設定','gear',[['shop','店家設定'],['pay','收款方式'],['noti','通知'],['stores','商店管理']]],
- ['issue','回報問題','flag']
+ ['sys','系統設定','gear',[['shop','店家設定'],['pay','收款方式'],['noti','通知']]]
 ];
 function navTitle(){const n=NAV.find(x=>x[0]===U.v);if(!n)return['',''];const s=n[3]&&n[3].find(x=>x[0]===U.s);return[n[1],s?s[1]:''];}
 function go(v,s,keep){const n=NAV.find(x=>x[0]===v);U.v=v;U.s=s||(n&&n[3]?n[3][0][0]:'');location.hash=U.v+(U.s?'/'+U.s:'');render();if(keep)openSide();window.scrollTo(0,0);}
@@ -521,7 +519,7 @@ function bkCard(b,showDate){
  return `<div class="item bk" style="${b.staff&&D.staff.length?`border-left:4px solid ${staffColor(b.staff)}`:''}"><div class="tm">${showDate?`<small>${esc(nice(b.date))}</small>`:''}<b>${esc(b.start)}</b><small>– ${esc(b.end)}</small></div><div>
  <div class="hd"><span class="t">${esc(b.name)}</span>${b.hasLine?'<span class="tag" style="background:#06C755;color:#fff" title="已綁定 LINE">LINE</span>':''}${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
  <p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p>
- <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source?'・'+esc(b.source):''}</p>
+ <p class="sub"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source&&b.source!==b.payMethod?'・'+esc(b.source):''}</p>
  ${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}${b.bill?`<p class="sub">🧾 ${esc(b.bill)}</p>`:''}<div class="row" style="margin-top:8px">${acts.join('')}</div></div></div>`;
 }
 
@@ -712,14 +710,14 @@ VIEW.cust=()=>{
  const N=D.other.churn||30,t=D.today,q=U.cq.trim(),cs=D.customers,m=t.slice(5,7);
  const lost=c=>c.lastDone&&!c.next&&daysBetween(c.lastDone,t)>N;
  const MKd=D.mk||{bal:{},pts:{},lv:{},levels:[]};
- const F={all:[()=>true,'全部'],wallet:[c=>(MKd.bal[c.phone]||0)>0,'有儲值金'],churn:[lost,`超過 ${N} 天沒回來`],vip:[c=>/VIP/i.test(c.tags||''),'VIP'],bday:[c=>(c.birthday||'').slice(5,7)===m,'本月壽星'],line:[c=>c.line,'已綁 LINE'],black:[c=>c.black,'黑名單']};
+ const F={all:[()=>true,'全部'],wallet:[c=>(MKd.bal[c.phone]||0)>0,'有儲值金'],churn:[lost,`回訪提醒（超過 ${N} 天沒回來）`],vip:[c=>/VIP/i.test(c.tags||''),'VIP'],bday:[c=>(c.birthday||'').slice(5,7)===m,'本月壽星'],line:[c=>c.line,'已綁 LINE'],black:[c=>c.black,'黑名單']};
  let l=cs.filter(F[U.cf][0]).filter(c=>!q||String(c.name).includes(q)||String(c.phone).includes(q)||String(c.tags||'').includes(q));
  if(U.cf==='wallet')l.sort((a,b)=>(MKd.bal[b.phone]||0)-(MKd.bal[a.phone]||0));
  else l.sort(U.cf==='churn'?(a,b)=>a.lastDone.localeCompare(b.lastDone):(a,b)=>String(b.last).localeCompare(String(a.last)));
  const totBal=l.reduce((s,c)=>s+(MKd.bal[c.phone]||0),0);
  return `<div class="card"><div class="chips">${Object.keys(F).map(k=>`<button class="chip ${U.cf===k?'on':''}" data-a="set" data-k="cf" data-v="${k}">${F[k][1]} ${cs.filter(F[k][0]).length}</button>`).join('')}</div>
  <div class="grid g2"><input id="cq" data-k="cq" placeholder="搜尋姓名、手機、標籤" value="${esc(U.cq)}" aria-label="搜尋顧客"></div></div>
- <div class="row" style="margin-bottom:10px"><span class="sub" style="flex:1">共 ${l.length} 位${totBal?`・儲值金合計 ${money(totBal)}`:''}</span><button class="btn sm" data-a="impOpen">匯入顧客</button><button class="btn sm ghost" data-a="custCsv">匯出名單</button></div><div>
+ <div class="row" style="margin-bottom:10px"><span class="sub" style="flex:1">共 ${l.length} 位${totBal?`・儲值金合計 ${money(totBal)}`:''}</span><button class="btn sm ghost" data-a="custCsv">匯出名單</button></div><div>
  ${l.slice(0,200).map(c=>`<div class="item" data-a="custOpen" data-v="${esc(c.phone)}" style="cursor:pointer"><div class="hd"><span class="t">${esc(c.name)}</span>${c.black?'<span class="tag s4">黑名單</span>':''}${(c.tags||'').split(/[,，、\s]+/).filter(Boolean).map(x=>`<span class="tag gold">${esc(x)}</span>`).join('')}<span class="sp"></span><span class="sub">完成 ${c.count+(c.oldCount||0)} 次${c.oldSpend||MKd.spend[c.phone]?'・累計 '+money((MKd.spend[c.phone]||{}).spend||c.oldSpend):''}</span></div>
  <p class="sub">${mkLine(c.phone)}${esc(c.phone)}${c.gender?'・'+esc(c.gender):''}${c.birthday?'・生日 '+esc(c.birthday):''}${c.line?'・LINE':''}${c.next?'・下次 '+esc(nice(c.next)):c.lastDone?'・上次 '+esc(nice(c.lastDone)):''}</p>${c.note?`<p class="sub">📝 ${esc(c.note.slice(0,60))}</p>`:''}</div>`).join('')}
  ${l.length?'':'<p class="empty">沒有符合的顧客</p>'}${l.length>200?'<p class="sub">只顯示前 200 位，請用搜尋縮小範圍。</p>':''}</div>`;
