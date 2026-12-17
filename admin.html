@@ -170,7 +170,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-15f';                         // 這版後台需要的後端版本
+const NEED='2026-12-17a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -257,7 +257,7 @@ async function call(action,data){
 const DK=()=>'lash-D:'+(store().api||'');
 function cacheD(r){try{localStorage.setItem(DK(),JSON.stringify(r));}catch(e){try{localStorage.removeItem(DK());}catch(_){}}}
 function cachedD(){try{const x=JSON.parse(localStorage.getItem(DK())||'null');return x&&x.ok?x:null;}catch(e){return null;}}
-async function reload(quiet){const r=await call('adminData');U.stale=false;if(r.ok){cacheD(r);D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';if(U.cym&&U.cym+'-01'<addDays(D.today,-60))setTimeout(()=>loadOlder(U.cym+'-01'),0);}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
+async function reload(quiet){LAST_LOAD=Date.now();const r=await call('adminData');U.stale=false;if(r.ok){cacheD(r);D=r;U.err='';U.rep=null;U.stats=null;U.statsKey='';if(U.cym&&U.cym+'-01'<addDays(D.today,-60))setTimeout(()=>loadOlder(U.cym+'-01'),0);}else{if(!quiet||/密碼/.test(r.error||'')){D=null;U.err=r.error;}else toast(r.error);}render();return r.ok;}
 async function login(){
  const pw=$('lg-pw').value,sel=$('lg-store');if(sel)cur=+sel.value;
  store().pw=pw;store().remember=$('lg-rem').checked;U.busy=true;U.err='';render();
@@ -379,13 +379,16 @@ function openStory(){
  ${g.k==='custom'?`<div class="grid g2"><div><label for="sg-from">從</label><input id="sg-from" type="date" value="${a}"></div><div><label for="sg-to">到（最多 62 天）</label><input id="sg-to" type="date" value="${b}"></div></div>`:`<p class="sub">${esc(nice(a))} ～ ${esc(nice(b))}</p>`}
  <div class="grid g2"><div><label for="sg-dur">以多長的服務計算空檔</label><select id="sg-dur">${[60,90,120,150,180].map(m=>`<option value="${m}" ${+g.dur===m?'selected':''}>${m} 分鐘</option>`).join('')}</select></div>
  ${D.staff.length?`<div><label for="sg-staff">服務人員</label><select id="sg-staff"><option value="">全部人員</option>${D.staff.map(s=>`<option value="${esc(s.id)}" ${g.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`:''}</div>
+ <label class="check"><input id="sg-mg" type="checkbox" ${g.mg!==false?'checked':''}> 標示「＊睫毛管理」：一般款式排不下、但睫毛管理（${mgDur()} 分鐘）排得下的時段，時間後面加 ＊</label>
  <label>篩選時段（只顯示勾選的時間）</label><div class="chips">${SG_TIMES.map(t=>`<button class="chip ${g.pick.includes(t)?'on':''}" data-a="sgT" data-v="${t}">${t}</button>`).join('')}<button class="chip ${!g.pick.length?'on':''}" data-a="sgT" data-v="all">全部時段</button></div>
  <div id="sg-out" style="margin-top:14px;text-align:center"></div>`,
  `<button class="btn ghost" data-a="closeModal">關閉</button><button class="btn" data-a="sgMake">產生圖片</button>`);
 }
 const SG_TIMES=['11:00','14:30','18:00'];
 function sgRead(){const g=U.sg;if($('sg-from')){U.sgFrom=$('sg-from').value;U.sgTo=$('sg-to').value;}
- g.dur=+$('sg-dur').value;g.staff=$('sg-staff')?$('sg-staff').value:'';g.title=storyTitle(g.k,...storyRange(g.k));}
+ g.dur=+$('sg-dur').value;g.staff=$('sg-staff')?$('sg-staff').value:'';g.mg=$('sg-mg')?$('sg-mg').checked:g.mg;g.title=storyTitle(g.k,...storyRange(g.k));}
+// 睫毛管理需要的時間（服務項目裡名稱有「睫毛管理」的，取最短的）
+function mgDur(){const l=(D.services||[]).filter(x=>/睫毛管理/.test(x.name)&&x.dur>0).map(x=>x.dur);return l.length?Math.min(...l):90;}
 async function storyData(a,b,dur,staff){
  const r=await call('adminFree',{from:a,to:b,dur,staff});if(r.ok)return r.days;
  if(!/舊版/.test(r.error||''))throw new Error(r.error);
@@ -399,8 +402,12 @@ async function sgMake(){
  if(daysBetween(a,b)>61){toast('一次最多 62 天');return;}
  out.innerHTML=spin+' 正在計算空檔…';
  try{
-  const days=await storyData(a,b,g.dur,g.staff);
-  days.forEach(d=>{if(g.pick.length)d.times=d.times.filter(t=>g.pick.includes(t));});
+  const md=mgDur(),useMg=g.mg!==false&&md<g.dur&&g.pick.length>0;
+  const [days,mdays]=await Promise.all([storyData(a,b,g.dur,g.staff),useMg?storyData(a,b,md,g.staff):Promise.resolve(null)]);
+  const mm={};(mdays||[]).forEach(d=>mm[d.date]=d);
+  days.forEach(d=>{if(g.pick.length)d.times=d.times.filter(t=>g.pick.includes(t));
+   if(useMg&&mm[d.date]&&d.open){const extra=mm[d.date].times.filter(t=>g.pick.includes(t)&&!d.times.includes(t));d.times=d.times.concat(extra.map(t=>t+'*')).sort();}});
+  g.mgUsed=useMg&&days.some(d=>d.times.some(t=>/\*$/.test(t)));
   const cv=await drawStory(days,a,b,g);
   const url=cv.toDataURL('image/png');U.sgUrl=url;U.sgName=`空檔_${a}_${b}.png`;
   out.innerHTML=`<img src="${url}" alt="空檔圖預覽" style="width:100%;max-width:300px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15)"><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-a="sgSave">⬇️ 下載 PNG</button>${navigator.canShare?'<button class="btn ghost" data-a="sgShare">分享／存到相簿</button>':''}</div><p class="sub">手機上如果下載沒反應，可以長按圖片儲存。</p>`;
@@ -422,7 +429,7 @@ async function drawStory(days,a,b,g){
  const lists={};let maxL=1;days.forEach(d=>{let ls=d.times.slice();if(ls.length>4)ls=mergeRuns(ls,+((D.rules||{})['時段間隔'])||30);if(ls.length>4)ls=ls.slice(0,3).concat(['+'+(ls.length-3)]);lists[d.date]=ls;maxL=Math.max(maxL,ls.length);});
  const PX=90,PW=W-PX*2,R=PW/2,HEAD=R+225,TOPM=60,BOT=60;
  // 白色區塊拉長：盡量用滿整張圖的高度，每一列平均分配
- const area=H-TOPM-BOT-HEAD-60;
+ const area=H-TOPM-BOT-HEAD-(g.mgUsed?120:60);
  let rh=Math.min(area/weeks,62+42*maxL+60),lh=Math.max(26,Math.min(42,(rh-74)/maxL));
  const PH=H-TOPM-BOT,PY=TOPM,GOFF=Math.max(0,(area-rh*weeks)/2);   // 區塊固定拉滿，月曆放中間
  // 拱門白色區塊
@@ -445,8 +452,10 @@ async function drawStory(days,a,b,g){
   else{x.fillStyle=d?SOFT:FAINT;x.font=`700 24px ${MONO}`;x.fillText(num,cx,cy+1);}
   if(!d)continue;
   if(!d.open||!ls.length){x.fillStyle='#6b5e57';x.font=`700 ${Math.round(lh*0.9)}px ${SER}`;x.fillText(!d.open?'休':'滿',cx,cy+34+lh*0.6);continue;}
-  x.fillStyle=INK;sp(1);ls.forEach((t,j)=>{let f=fs;x.font=`600 ${f}px ${MONO}`;while(f>14&&x.measureText(t).width>cw-6){f--;x.font=`600 ${f}px ${MONO}`;}x.fillText(t,cx+1,cy+34+lh*(j+0.6));});sp(0);
+  x.fillStyle=INK;sp(1);let f0=fs;x.font=`600 ${f0}px ${MONO}`;while(f0>14&&ls.some(t=>x.measureText(t.replace(/\*$/,'')).width>cw-30)){f0--;x.font=`600 ${f0}px ${MONO}`;}
+  ls.forEach((t,j)=>{const star=/\*$/.test(t),tt=t.replace(/\*$/,''),yy=cy+34+lh*(j+0.6);x.font=`600 ${f0}px ${MONO}`;x.textAlign='center';x.fillText(tt,cx,yy);if(star){const w2=x.measureText(tt).width;x.font=`700 ${Math.round(f0*0.8)}px ${MONO}`;x.textAlign='left';x.fillText('*',cx+w2/2+1,yy-f0*0.22);x.textAlign='center';}});sp(0);
  }
+ if(g.mgUsed){x.fillStyle=INK;x.font=`600 30px ${SER}`;x.textAlign='center';x.fillText('＊ 睫毛管理時段',W/2,PY+PH-48);}
  return cv;
 }
 
@@ -609,7 +618,7 @@ async function setStatus(id,s){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;
  let w='';if(s==='已取消'&&b.payMethod==='儲值金'&&b.deposit>0){const dd=daysBetween(D.today,b.date);w=dd>=7?`\n\n💰 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約還有 ${dd} 天，取消後會自動退回儲值金。`:`\n\n⚠️ 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約只剩 ${dd} 天（少於 7 天），依規定定金不退回。`;}
  if(s==='已取消'&&!confirm(`確定取消 ${b.name} ${nice(b.date)} ${b.start} 的預約？${w}`))return;
- const r=await call('adminStatus',{id,status:s});if(r.ok){b.status=s;toast(r.refund?(r.refund.amount?`已取消，定金 ${money(r.refund.amount)} 已退回儲值金`:`已取消，定金 ${money(r.refund.kept)} 不退回`):'已更新為「'+s+'」');if(r.refund)reload(true);else render();}else toast(r.error);
+ const r=await call('adminStatus',{id,status:s});if(r.ok&&r.same){toast(s==='已確認'?'這筆系統已經自動確認過了（客人已付款），不用再按':'狀態本來就是「'+s+'」');reload(true);return;}if(r.ok){b.status=s;toast(r.refund?(r.refund.amount?`已取消，定金 ${money(r.refund.amount)} 已退回儲值金`:`已取消，定金 ${money(r.refund.kept)} 不退回`):'已更新為「'+s+'」');if(r.refund)reload(true);else render();}else toast(r.error);
 }
 
 /* ---- 推廣中心 ---- */
@@ -1330,6 +1339,11 @@ window.addEventListener('beforeunload',e=>{if(U.dirty){e.preventDefault();e.retu
 
 /* ========== 開始 ========== */
 fromHash();
+// 自動更新：回到後台分頁時馬上更新；開著的時候每 60 秒更新一次（有開視窗或正在輸入就先不更新）
+let LAST_LOAD=Date.now();
+async function autoRefresh(force){if(!D||!store().pw||U.busy||U.stale)return;if(document.hidden)return;if($('modal')&&$('modal').innerHTML.trim())return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(!force&&Date.now()-LAST_LOAD<55000)return;LAST_LOAD=Date.now();const y=window.scrollY;await reload(true);window.scrollTo(0,y);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LAST_LOAD>15000)autoRefresh(true);});
+setInterval(()=>autoRefresh(false),60000);
 (async()=>{if(store().pw){const c=cachedD();if(c){D=c;U.stale=true;render();await reload(true);return;}U.busy=true;render();await reload();U.busy=false;}render();})();
 
 </script>
