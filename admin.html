@@ -448,11 +448,10 @@ async function sgMake(){
 }
 // 空檔純文字：例如「1/6(三) 11:00、14:30、18:00」
 function storyText(days,a,b,g){
- const L=[g.title||'空檔時間',''];
+ const L=[];
  days.forEach(d=>{if(!d.open||!d.times.length)return;L.push(`${+d.date.slice(5,7)}/${+d.date.slice(8)}(${WD[wday(d.date)]}) ${d.times.join('、')}`);});
- if(L.length===2)L.push('這段期間目前沒有空檔');
+ if(!L.length)L.push('這段期間目前沒有空檔');
  if(g.mgUsed&&g.fits&&g.fits.length){L.push('');g.fits.forEach((fit,k)=>{const nm=shortNames(fit,g.fits[k+1]||0);L.push(`${'*'.repeat(k+1)} 可約 ${fit} 分鐘內項目：${nm.slice(0,3).join('、')}${nm.length>3?' 等':''}`);});}
- L.push('','預約請私訊 LINE 或點選單「立即預約」✨');
  return L.join('\n');
 }
 async function sgCopy(){const t=$('sg-txt');try{await navigator.clipboard.writeText(t.value);}catch(e){t.select();document.execCommand('copy');}toast('已複製，可以直接貼上');}
