@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>曜顏室 · 藝術美睫設計｜款式・價目・儲值</title>
+<meta name="theme-color" content="#2B2620">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2B2620;--sub:#8B8277;--line:#E8E1D6;--bg:#FAF7F2;--card:#fff;--gold:#B8955A;--soft:#F3ECE0;--fh:"Noto Serif TC",serif;--fb:"Noto Sans TC",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:15px;line-height:1.6}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{padding:34px 0 18px;text-align:center}
+header .en{letter-spacing:.35em;font-size:11px;color:var(--sub)}
+header h1{font-family:var(--fh);font-weight:700;font-size:26px;margin:6px 0 4px;letter-spacing:.06em}
+header p{margin:0;color:var(--sub);font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:rgba(250,247,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px}
+nav button{flex:1;padding:9px 0;border-radius:999px;font-weight:600;font-size:14.5px;color:var(--sub)}
+nav button.on{background:var(--ink);color:#fff}
+section{padding:18px 0 8px}
+h2{font-family:var(--fh);font-size:19px;margin:18px 0 10px;display:flex;align-items:baseline;gap:8px}
+h2 small{font-family:var(--fb);font-size:12px;color:var(--sub);font-weight:400}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;white-space:pre-wrap;font-size:14px;color:#4a433b}
+/* 款式 */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr)}}
+.st{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line);text-align:left;padding:0;display:flex;flex-direction:column}
+.st .ph{aspect-ratio:1/1;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:var(--sub);font-size:12px}
+.st .tx{padding:9px 11px 11px}
+.st b{display:block;font-size:14px;line-height:1.35}
+.st span{font-size:13px;color:var(--gold);font-weight:700}
+/* 價目表 */
+.pt{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pt .hd,.pt .r{display:grid;grid-template-columns:1fr 64px 74px 74px;gap:6px;align-items:center;padding:11px 14px}
+.pt .hd{background:var(--soft);font-size:12px;color:var(--sub);font-weight:600}
+.pt .r{border-top:1px solid var(--line);font-size:14px}
+.pt .r .n{font-weight:600}.pt .r .d{color:var(--sub);font-size:12.5px;text-align:center}
+.pt .num{text-align:right;font-variant-numeric:tabular-nums}.pt .mem{color:var(--gold);font-weight:700}
+.pt.add .hd,.pt.add .r{grid-template-columns:1fr 74px 74px}
+.note{font-size:12.5px;color:var(--sub);margin:8px 2px 0}
+/* 儲值 */
+.plans{display:grid;gap:12px}
+@media(min-width:620px){.plans{grid-template-columns:1fr 1fr}}
+.pl{border-radius:18px;padding:18px;background:var(--card);border:1px solid var(--line);position:relative}
+.pl.best{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pl .tag{position:absolute;top:14px;right:14px;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--gold);color:#fff;font-weight:700}
+.pl .pay{font-family:var(--fh);font-size:28px;font-weight:700;letter-spacing:.02em}
+.pl .get{margin:2px 0 10px;font-size:14px;opacity:.85}
+.pl ul{margin:0;padding-left:18px;font-size:13.5px}
+.pl li{margin:3px 0}
+.pl.best .get,.pl.best li{color:#efe6d6}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:12px;font-size:13px;color:#4a433b}
+.rules li{margin:3px 0}
+/* 底部 */
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(250,247,242,0))}
+.bar a{display:block;max-width:688px;margin:0 auto;text-align:center;background:#06C755;color:#fff;font-weight:700;padding:13px;border-radius:999px;text-decoration:none;font-size:16px;box-shadow:0 6px 18px rgba(6,199,85,.25)}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 96px}
+footer a{color:var(--sub)}
+/* 大圖 */
+.vw{position:fixed;inset:0;background:rgba(20,16,12,.86);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.vw.on{display:flex}
+.vw .box{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0}
+.vw .imgs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.vw .imgs img{width:100%;flex:0 0 100%;aspect-ratio:1/1;object-fit:cover;scroll-snap-align:center;background:var(--soft)}
+.vw .in{padding:14px 18px 22px}
+.vw h3{font-family:var(--fh);margin:0 0 4px;font-size:20px}
+.vw .pr{color:var(--gold);font-weight:700}
+.vw .ds{white-space:pre-wrap;font-size:14px;color:#4a433b;margin-top:8px}
+.vw .x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.9);font-size:20px}
+.dots{text-align:center;font-size:12px;color:var(--sub);padding-top:6px}
+.load{text-align:center;color:var(--sub);padding:40px 0}
+</style>
+</head>
+<body>
+<header><div class="en">RADIANT EYELASH</div><h1 id="shop">曜顏室 · 藝術美睫設計</h1><p id="sub">款式介紹・價目表・儲值方案</p></header>
+<nav><div class="wrap"><button data-t="style" class="on">款式介紹</button><button data-t="price">價目表</button><button data-t="wallet">儲值方案</button></div></nav>
+<main class="wrap" id="main"><div class="load">載入中…</div></main>
+<footer id="foot"></footer>
+<div class="bar"><a id="lineBtn" href="https://line.me/R/ti/p/@jux2303z">LINE 預約・諮詢</a></div>
+<div class="vw" id="vw"><button class="x" aria-label="關閉" id="vwx">×</button><div class="box" id="vwb"></div></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec';
+const CK='lash-menu-cfg';
+let C=null,TAB='style';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'NT$'+Number(n||0).toLocaleString('en-US');
+const nm=s=>String(s||'').replace(/（.*?）|\(.*?\)/g,'').trim();
+
+function cats(){const l=C.services.filter(s=>s.on!==false),o=(C.cats||[]).filter(c=>l.some(s=>s.cat===c));l.forEach(s=>{if(!o.includes(s.cat))o.push(s.cat);});return o;}
+
+function vStyle(){
+ let h='';
+ if(C.notice)h+=`<div class="intro">${esc(C.notice)}</div>`;
+ cats().forEach(c=>{
+  const l=C.services.filter(s=>s.on!==false&&s.cat===c);
+  h+=`<h2>${esc(c)}<small>${l.length} 款</small></h2><div class="grid">`+l.map(s=>`<button class="st" data-id="${esc(s.id)}"><div class="ph" style="${s.img?`background-image:url('${s.img}')`:''}">${s.img?'':'照片準備中'}</div><div class="tx"><b>${esc(s.name)}</b><span>${money(s.price)}</span></div></button>`).join('')+`</div>`;
+ });
+ return h;
+}
+function vPrice(){
+ let h='';
+ cats().forEach(c=>{
+  const l=C.services.filter(s=>s.on!==false&&s.cat===c);
+  h+=`<h2>${esc(c)}</h2><div class="pt"><div class="hd"><span>項目</span><span style="text-align:center">時間</span><span class="num">原價</span><span class="num">儲值價</span></div>`+
+   l.map(s=>`<div class="r"><span class="n">${esc(s.name)}</span><span class="d">${s.dur?s.dur+' 分':''}</span><span class="num">${money(s.price)}</span><span class="num mem">${s.member?money(s.member):'—'}</span></div>`).join('')+`</div>`;
+ });
+ const ad=(C.addons||[]).filter(a=>a.on!==false);
+ if(ad.length)h+=`<h2>加購項目</h2><div class="pt add"><div class="hd"><span>項目</span><span class="num">原價</span><span class="num">儲值價</span></div>`+ad.map(a=>`<div class="r"><span class="n">${esc(a.name)}</span><span class="num">${money(a.price)}</span><span class="num mem">${a.member?money(a.member):'—'}</span></div>`).join('')+`</div>`;
+ const dp=Math.max(0,...C.services.map(s=>+s.deposit||0));
+ h+=`<p class="note">・儲值價為儲值會員專屬價格。<br>・預約需支付定金${dp?' '+money(dp):''}保留時段，可用刷卡、轉帳或儲值金支付。</p>`;
+ return h;
+}
+function vWallet(){
+ const P=(C.plans&&C.plans.length?C.plans:[{pay:3000,bonus:300},{pay:10000,bonus:1500}]).slice().sort((a,b)=>a.pay-b.pay);
+ const top=P[P.length-1];
+ let h=`<h2>儲值方案<small>儲值越多送越多</small></h2><div class="plans">`+P.map(p=>{const best=p===top&&P.length>1;
+  return `<div class="pl ${best?'best':''}">${best?'<span class="tag">最划算</span>':''}<div class="pay">${money(p.pay)}</div><div class="get">送 ${money(p.bonus)}，共可用 <b>${money(+p.pay+ +p.bonus)}</b></div><ul><li>每次消費享「儲值價」</li><li>預約定金可直接用儲值金支付</li>${p.pay>=10000?'<li>🎂 生日當月 8 折（每年一次）</li>':''}</ul></div>`;}).join('')+`</div>`;
+ h+=`<div class="rules"><b>儲值說明</b><ul style="padding-left:18px;margin:6px 0 0"><li>到店現場即可儲值，可用現金、轉帳、刷卡。</li><li>儲值金可在 LINE 查詢餘額（點選單「會員中心」）。</li><li>儲值金不可兌換現金。</li></ul></div>`;
+ return h;
+}
+function render(){
+ if(!C)return;
+ $('main').innerHTML=TAB==='style'?vStyle():TAB==='price'?vPrice():vWallet();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+}
+async function openSt(id){
+ const s=C.services.find(x=>x.id===id);if(!s)return;
+ const box=$('vwb');
+ box.innerHTML=`<div class="imgs" id="imgs">${s.img?`<img src="${s.img}" alt="${esc(s.name)}">`:''}</div><div class="dots" id="dots"></div><div class="in"><h3>${esc(s.name)}</h3><div class="pr">${money(s.price)}${s.member?`<span style="color:var(--sub);font-weight:400;font-size:13px">・儲值價 ${money(s.member)}</span>`:''}${s.dur?`<span style="color:var(--sub);font-weight:400;font-size:13px">・約 ${s.dur} 分鐘</span>`:''}</div>${s.desc?`<div class="ds">${esc(s.desc)}</div>`:''}</div>`;
+ $('vw').classList.add('on');document.body.style.overflow='hidden';
+ try{const r=await fetch(API+'?action=photos&id='+encodeURIComponent(id)).then(r=>r.json());
+  if(r.ok&&r.imgs&&r.imgs.length&&$('vw').classList.contains('on')){$('imgs').innerHTML=r.imgs.map(u=>`<img src="${u}" alt="${esc(s.name)}">`).join('');$('dots').textContent=r.imgs.length>1?`左右滑動看更多（${r.imgs.length} 張）`:'';}}catch(e){}
+}
+function closeV(){$('vw').classList.remove('on');document.body.style.overflow='';}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-t],[data-id],#vwx');
+ if(!t){if(e.target.id==='vw')closeV();return;}
+ if(t.id==='vwx')return closeV();
+ if(t.dataset.t){TAB=t.dataset.t;history.replaceState(null,'','#'+TAB);render();window.scrollTo({top:document.querySelector('nav').offsetTop,behavior:'smooth'});return;}
+ if(t.dataset.id)openSt(t.dataset.id);
+});
+function use(x){
+ C=x;C.services=(C.services||[]).filter(s=>s.on!==false);
+ $('shop').textContent=C.shop||'曜顏室 · 藝術美睫設計';document.title=(C.shop||'')+'｜款式・價目・儲值';
+ const L=C.links||{};if(L.line)$('lineBtn').href=L.line;
+ $('foot').innerHTML=[C.address?esc(C.address):'',C.phone?`<a href="tel:${esc(C.phone)}">${esc(C.phone)}</a>`:'',L.instagram?`<a href="${esc(L.instagram)}">Instagram</a>`:'',L.map?`<a href="${esc(L.map)}">Google 地圖</a>`:''].filter(Boolean).join('　·　');
+ render();
+}
+(async()=>{
+ const h=location.hash.slice(1);if(['style','price','wallet'].includes(h))TAB=h;
+ try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.ok)use(c);}catch(e){}
+ try{const r=await fetch(API+'?action=config').then(r=>r.json());if(r&&r.ok){try{localStorage.setItem(CK,JSON.stringify(r));}catch(e){}use(r);}}
+ catch(e){if(!C)$('main').innerHTML='<div class="load">讀取失敗，請稍後再試</div>';}
+})();
+</script>
+</body>
+</html>
