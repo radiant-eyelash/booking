@@ -1198,14 +1198,14 @@ VIEW.issue=()=>`<div class="card"><h3>回報問題或許願功能</h3><label for
 
 /* ---- 圖文選單（沿用原本的設計工具） ---- */
 const grid=(c,r)=>{const a=[];for(let j=0;j<r;j++)for(let i=0;i<c;i++)a.push([i/c,j/r,(i+1)/c,(j+1)/r]);return a;};
-const LAY={brand6:{h:1686,t:'上方店名＋左右長格（曜顏室版）',top:1/3,a:[[0,1/3,.25,1],[.25,1/3,.5,.642],[.5,1/3,.75,.642],[.25,.642,.5,1],[.5,.642,.75,1],[.75,1/3,1,1]]},six:{h:1686,t:'6 格',a:grid(3,2)},four:{h:1686,t:'4 格',a:grid(2,2)},three:{h:843,t:'3 格（矮版）',a:grid(3,1)},two:{h:843,t:'2 格（矮版）',a:grid(2,1)}};
-const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmember','在聊天室顯示會員卡'],['chatmine','在聊天室看我的預約'],['chatfree','在聊天室傳近七日空檔'],['book','開啟預約網頁'],['mine','開啟我的預約網頁'],['contact','聯絡資訊'],['link','開啟連結'],['text','傳送文字']];
+const LAY={brand6:{h:1686,t:'上方店名＋左右長格（曜顏室版）',top:1/3,a:[[0,1/3,.25,1],[.25,1/3,.5,.642],[.5,1/3,.75,.642],[.25,.642,.5,1],[.5,.642,.75,1],[.75,1/3,1,1]]},brand7:{h:1686,t:'上方店名＋右側分上下兩格（7 格）',top:1/3,a:[[0,1/3,.25,1],[.25,1/3,.5,.642],[.5,1/3,.75,.642],[.25,.642,.5,1],[.5,.642,.75,1],[.75,1/3,1,.642],[.75,.642,1,1]]},six:{h:1686,t:'6 格',a:grid(3,2)},four:{h:1686,t:'4 格',a:grid(2,2)},three:{h:843,t:'3 格（矮版）',a:grid(3,1)},two:{h:843,t:'2 格（矮版）',a:grid(2,1)}};
+const MTYPE=[['chatbook','在聊天室預約（推薦）'],['chatmember','在聊天室顯示會員卡'],['chatmine','在聊天室看我的預約'],['chatfree','在聊天室傳近七日空檔'],['book','開啟款式・價目・儲值頁'],['mine','在聊天室顯示會員卡（舊）'],['contact','開啟款式・價目・儲值頁（舊）'],['link','開啟連結'],['text','傳送文字']];
 function defMenu(d){const L=d.shop.links||{};return{layout:'brand6',bar:'點我展開選單',bg:'#f1e9dc',fg:'#3b2f1e',accent:'#c8a96a',cells:[{label:'立即預約',type:'chatbook',value:''},{label:'我的會員',type:'chatmember',value:''},{label:'店家資訊',type:'contact',value:''},{label:'作品集',type:'link',value:L.instagram||''},{label:'最新活動',type:'link',value:L.instagram||''},{label:'款式介紹／價目表',type:'book',value:''}]};}
 VIEW.menu=()=>{const d=D;
  if(!U.menu)U.menu=Object.assign(defMenu(d),clone(d.menu||{}));
  if(!LAY[U.menu.layout])U.menu.layout='brand6';
  const m=U.menu,L=LAY[m.layout],n=L.a.length;
- while(m.cells.length<6)m.cells.push({label:'',type:'link',value:''});
+ while(m.cells.length<Math.max(6,n))m.cells.push({label:'',type:'link',value:''});
  let h=`<div class="card"><h3>目前狀態</h3><p class="${d.menuOn?'ok-t':'sub'}" style="margin:4px 0 0">${d.menuOn?'✔ 已發布到 LINE，客人打開聊天室就會看到。':'還沒有從這裡發布選單。'}</p>${d.lineReady?'':'<p class="warn-t">尚未設定 LINE_TOKEN，要先設定才能發布。</p>'}</div>
  <div class="card"><h3>版型</h3><div class="seg" style="flex-wrap:wrap;margin-top:8px">${Object.keys(LAY).map(k=>`<button class="chip ${m.layout===k?'on':''}" data-a="mlay" data-v="${k}">${LAY[k].t}</button>`).join('')}</div>
  <label for="m-bar">選單列文字（聊天室下方，最多14字）</label><input id="m-bar" data-m="bar" maxlength="14" value="${esc(m.bar)}">
