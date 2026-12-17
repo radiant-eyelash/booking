@@ -137,7 +137,7 @@ function vWallet(){
   return `<div class="pl ${t.cls}"><div class="ic">${t.ic}</div><div class="zh">${t.zh}</div><div class="en">${t.en}</div>
   <div class="amt"><div class="pay">${money(p.pay)}</div><div class="plus">＋</div><div class="bn">Bonus ${money(p.bonus).replace('NT','')}</div></div>
   <div class="gift">【 ${t.n} 】</div><ul>${t.li.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ft">${t.ft}</div></div>`;}).join('')+`</div>`;
- h+=`<div class="rules">${['儲值金不限本人使用，盡情分享給朋友們！','儲值金一年使用期限，逾期餘額歸零','儲值金可折抵所有服務項目','活動及會員價僅可擇一折抵','儲值金退費須知請詳閱儲值服務契約','曜顏室保有最終解釋權'].map(x=>`<div>${x}</div>`).join('')}</div>`;
+ h+=`<div class="rules">${['儲值金不限本人使用，盡情分享給朋友們！','儲值金一年使用期限，逾期餘額歸零','儲值金可折抵所有服務項目','預約定金可直接用儲值金支付','活動及會員價僅可擇一折抵','儲值金退費須知請詳閱儲值服務契約','曜顏室保有最終解釋權'].map(x=>`<div>${x}</div>`).join('')}</div>`;
  return h;
 }
 function render(){
