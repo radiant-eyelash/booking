@@ -170,7 +170,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-17f';                         // 這版後台需要的後端版本
+const NEED='2026-12-17g';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -992,7 +992,7 @@ function walletExpiryCard(m){const W=m.wallet||{days:365,remind:60,auto:false,ms
 /* ---- 結帳 ---- */
 function openCheckout(id){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;const m=MK(),p=b.phone,lv=lvDisc(p),tk=m.tickets.filter(t=>t.phone===p&&t.state==='可用');
- const dep=b.status==='已確認'&&b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:0;U.edit={b,dep};
+ const dep=b.status==='已確認'?(b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:b.payMethod==='舊系統'?(/已付清/.test(b.note||'')?1e9:/已付[訂定]金/.test(b.note||'')?b.deposit:0):0):0;U.edit={b,dep};
  const sv=D.services.find(x=>x.name===b.service);U.coBase={svc:sv?(((m.bal[p]||0)>0&&sv.member>0)?sv.member:sv.price):null};const vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
  openModal('結帳',`<p class="sub">${esc(b.name)}・${esc(b.phone)}・${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p><p class="sub">${mkLine(p)||'一般會員'}</p>
  <label>消費項目（可以修改名稱、價格，或刪除、新增）</label><div id="co-items" class="co-items"></div>
