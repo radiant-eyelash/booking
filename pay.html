@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>前往刷卡付定金｜曜顏室</title>
+<meta name="robots" content="noindex">
+<style>
+html,body{margin:0;height:100%;background:#FAF7F2;color:#2B2620;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+.box{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.sp{width:38px;height:38px;border:3px solid #E8E1D6;border-top-color:#B8955A;border-radius:50%;animation:r 1s linear infinite;margin-bottom:18px}
+@keyframes r{to{transform:rotate(360deg)}}
+h1{font-size:18px;margin:0 0 6px}p{margin:4px 0;color:#8B8277;font-size:14px}
+a.b{display:inline-block;margin-top:18px;padding:11px 26px;border-radius:999px;background:#06C755;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="box" id="box"><div class="sp"></div><h1>正在前往刷卡頁面…</h1><p>請稍候，不要關閉這個頁面</p></div>
+<script>
+(async()=>{
+ const API='https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec';
+ const LINE='https://line.me/R/ti/p/@jux2303z';
+ const q=new URLSearchParams(location.search);
+ const st=q.get('liff.state');if(st){try{new URLSearchParams(st.replace(/^[^?]*\?/,'')).forEach((v,k)=>q.set(k,v));}catch(e){}}
+ const id=q.get('id')||q.get('pay');
+ const fail=m=>{document.getElementById('box').innerHTML=`<h1>無法前往刷卡</h1><p>${String(m).replace(/[<>&]/g,'')}</p><p>有問題請直接在 LINE 聊天室留言給我們</p><a class="b" href="${LINE}">回到 LINE</a>`;};
+ if(!id)return fail('付款連結不完整');
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'cardPay',id})}).then(x=>x.json());
+  if(!r.ok)return fail(r.error||'請稍後再試');
+  const f=document.createElement('form');f.method='POST';f.action=r.gateway;
+  for(const k in r.fields){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=r.fields[k];f.appendChild(i);}
+  document.body.appendChild(f);f.submit();
+ }catch(e){fail('連線失敗，請檢查網路後再試一次');}
+})();
+</script>
+</body>
+</html>
