@@ -43,18 +43,28 @@ h2 small{font-family:var(--fb);font-size:12px;color:var(--sub);font-weight:400}
 .pt.add .hd,.pt.add .r{grid-template-columns:1fr 74px 74px}
 .note{font-size:12.5px;color:var(--sub);margin:8px 2px 0}
 /* 儲值 */
-.plans{display:grid;gap:12px}
+.plans{display:grid;gap:16px;margin-top:22px}
 @media(min-width:620px){.plans{grid-template-columns:1fr 1fr}}
-.pl{border-radius:18px;padding:18px;background:var(--card);border:1px solid var(--line);position:relative}
-.pl.best{background:var(--ink);color:#fff;border-color:var(--ink)}
-.pl .tag{position:absolute;top:14px;right:14px;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--gold);color:#fff;font-weight:700}
-.pl .pay{font-family:var(--fh);font-size:28px;font-weight:700;letter-spacing:.02em}
-.pl .get{margin:2px 0 10px;font-size:14px;opacity:.85}
-.pl ul{margin:0;padding-left:18px;font-size:13.5px}
-.pl li{margin:3px 0}
-.pl.best .get,.pl.best li{color:#efe6d6}
-.rules{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:12px;font-size:13px;color:#4a433b}
-.rules li{margin:3px 0}
+.pl{border-radius:18px;padding:34px 20px 18px;background:#FBF8F2;border:1px solid #D9C49A;position:relative;text-align:center;margin-top:18px}
+.pl .ic{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid #D9C49A;display:grid;place-items:center;font-size:22px}
+.pl .zh{font-family:var(--fh);font-size:18px;font-weight:700;letter-spacing:.08em}
+.pl .en{font-family:var(--fh);font-size:15px;letter-spacing:.12em;margin-top:2px;opacity:.85}
+.pl .amt{margin:14px 0 10px}
+.pl .pay{font-family:var(--fh);font-size:32px;font-weight:700}
+.pl .plus{color:var(--gold);font-size:20px;line-height:1.2}
+.pl .bn{font-family:var(--fh);font-size:24px;color:var(--gold);font-weight:700}
+.pl .gift{font-size:13px;letter-spacing:.3em;color:var(--sub);margin:6px 0 8px;border-top:1px solid #E6D7B8;padding-top:12px}
+.pl ul{list-style:none;margin:0 auto;padding:0;display:inline-block;text-align:left;font-size:13.5px}
+.pl li{margin:5px 0;padding-left:14px;position:relative;line-height:1.5}
+.pl li:before{content:"・";position:absolute;left:-2px;color:var(--gold)}
+.pl .ft{font-size:12px;margin-top:14px;opacity:.8}
+.pl.vip{background:#6E6550;color:#fff;border-color:#B8955A}
+.pl.vip .bn,.pl.vip .plus{color:#F0DC93}
+.pl.vip .gift{color:#E7DCC2;border-color:rgba(255,255,255,.25)}
+.pl.vip li:before{color:#F0DC93}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:16px;overflow:hidden}
+.rules div{padding:10px 12px;font-size:12.5px;text-align:center;color:#4a433b;border-top:1px solid var(--line);border-left:1px solid var(--line);margin:-1px 0 0 -1px}
+@media(min-width:620px){.rules{grid-template-columns:repeat(3,1fr)}}
 /* 底部 */
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(250,247,242,0))}
 .bar a{display:block;max-width:688px;margin:0 auto;text-align:center;background:#06C755;color:#fff;font-weight:700;padding:13px;border-radius:999px;text-decoration:none;font-size:16px;box-shadow:0 6px 18px rgba(6,199,85,.25)}
@@ -117,10 +127,17 @@ function vPrice(){
 }
 function vWallet(){
  const P=(C.plans&&C.plans.length?C.plans:[{pay:3000,bonus:300},{pay:10000,bonus:1500}]).slice().sort((a,b)=>a.pay-b.pay);
- const top=P[P.length-1];
- let h=`<h2>會員儲值方案<small>儲值越多送越多</small></h2><div class="plans">`+P.map(p=>{const best=p===top&&P.length>1;
-  return `<div class="pl ${best?'best':''}">${best?'<span class="tag">最划算</span>':''}<div class="pay">${money(p.pay)}</div><div class="get">送 ${money(p.bonus)}，共可用 <b>${money(+p.pay+ +p.bonus)}</b></div><ul><li>每次消費享「會員價」</li><li>預約定金可直接用儲值金支付</li>${p.pay>=10000?'<li>🎂 生日當月 8 折（每年一次）</li>':''}</ul></div>`;}).join('')+`</div>`;
- h+=`<div class="rules"><b>儲值說明</b><ul style="padding-left:18px;margin:6px 0 0"><li>到店現場即可儲值，可用現金、轉帳、刷卡。</li><li>儲值金可在 LINE 查詢餘額（點選單「會員中心」）。</li><li>儲值金不可兌換現金。</li></ul></div>`;
+ const TIER=p=>p.pay>=10000?{cls:'vip',ic:'👑',zh:'曜顏 ・ 尊榮會員',en:'RADIANT PRESTIGE',n:'七大禮遇',
+   li:[`會員專屬禮金 ${money(p.bonus).replace("NT","")}`,'全館消費均享會員價','免費下睫毛設計 3 次','免費睫毛深層修護 2 次','生日當月消費金額打 8 折','推薦好友完成消費<br>雙方皆可領取 $100 禮金','優先享有每月預約權益<br>以及新品／活動通知'],
+   ft:'尊榮優惠獻給長期信任曜顏室的貴賓，享有更佳的專屬禮遇。'}
+  :{cls:'',ic:'🌿',zh:'曜顏 ・ 體驗會員',en:'RADIANT ESSENTIAL',n:'五大禮遇',
+   li:[`會員專屬禮金 ${money(p.bonus).replace("NT","")}`,'全館消費均享會員價','免費下睫毛設計 乙次','推薦好友完成消費<br>雙方皆可領取 $100 禮金','優先享有每月預約權益<br>以及新品／活動通知'],
+   ft:'適合第一次體驗曜顏室的貴賓，開始享受會員專屬禮遇。'};
+ let h=`<h2>會員儲值方案</h2><div class="plans">`+P.map(p=>{const t=TIER(p);
+  return `<div class="pl ${t.cls}"><div class="ic">${t.ic}</div><div class="zh">${t.zh}</div><div class="en">${t.en}</div>
+  <div class="amt"><div class="pay">${money(p.pay)}</div><div class="plus">＋</div><div class="bn">Bonus ${money(p.bonus).replace('NT','')}</div></div>
+  <div class="gift">【 ${t.n} 】</div><ul>${t.li.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ft">${t.ft}</div></div>`;}).join('')+`</div>`;
+ h+=`<div class="rules">${['儲值金不限本人使用，盡情分享給朋友們！','儲值金一年使用期限，逾期餘額歸零','儲值金可折抵所有服務項目','活動及會員價僅可擇一折抵','儲值金退費須知請詳閱儲值服務契約','曜顏室保有最終解釋權'].map(x=>`<div>${x}</div>`).join('')}</div>`;
  return h;
 }
 function render(){
