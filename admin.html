@@ -379,7 +379,7 @@ function openStory(){
  ${g.k==='custom'?`<div class="grid g2"><div><label for="sg-from">從</label><input id="sg-from" type="date" value="${a}"></div><div><label for="sg-to">到（最多 62 天）</label><input id="sg-to" type="date" value="${b}"></div></div>`:`<p class="sub">${esc(nice(a))} ～ ${esc(nice(b))}</p>`}
  <div class="grid g2"><div><label for="sg-dur">以多長的服務計算空檔</label><select id="sg-dur">${[60,90,120,150,180].map(m=>`<option value="${m}" ${+g.dur===m?'selected':''}>${m} 分鐘</option>`).join('')}</select></div>
  ${D.staff.length?`<div><label for="sg-staff">服務人員</label><select id="sg-staff"><option value="">全部人員</option>${D.staff.map(s=>`<option value="${esc(s.id)}" ${g.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`:''}</div>
- <label class="check"><input id="sg-mg" type="checkbox" ${g.mg!==false?'checked':''}> 標示「＊睫毛管理」：一般款式排不下、但睫毛管理（${mgDur()} 分鐘）排得下的時段，時間後面加 ＊</label>
+ <label class="check"><input id="sg-mg" type="checkbox" ${g.mg!==false?'checked':''}> 標示「＊短時段」：主要款式排不下、但較短的項目排得下的時段，時間後面加 ＊，圖下方自動列出可約的項目</label>
  <label>時段怎麼排</label><div class="chips"><button class="chip ${g.mode==='smart'?'on':''}" data-a="sgM" data-v="smart">✨ 智慧排滿（推薦）</button><button class="chip ${g.mode==='fixed'?'on':''}" data-a="sgM" data-v="fixed">固定時段</button><button class="chip ${g.mode==='all'?'on':''}" data-a="sgM" data-v="all">全部可約時間</button></div>
  <p class="sub" style="margin:6px 0 0">${g.mode==='smart'?`依每天已有的預約，從最早能約的時間開始，一個接一個排（每個預約之間留 ${sgGap()} 分鐘），算出那天最多能再接幾位；中間剩下的零碎時間，排得下睫毛管理就標 ＊。${(D.staff||[]).filter(x=>x.on).length>1&&!g.staff?'每位美睫師各自計算後合併。':''}`:g.mode==='fixed'?'只顯示勾選的固定時間，可以搭配 ＊睫毛管理。':'列出所有排得下的開始時間（時間會比較多）。'}</p>
  ${g.mode==='fixed'?`<div class="chips" style="margin-top:6px">${SG_TIMES.map(t=>`<button class="chip ${g.pick.includes(t)?'on':''}" data-a="sgT" data-v="${t}">${t}</button>`).join('')}</div>`:''}
@@ -390,6 +390,10 @@ const SG_TIMES=['11:00','14:30','18:00'];
 function sgRead(){const g=U.sg;if($('sg-from')){U.sgFrom=$('sg-from').value;U.sgTo=$('sg-to').value;}
  g.dur=+$('sg-dur').value;g.staff=$('sg-staff')?$('sg-staff').value:'';g.mg=$('sg-mg')?$('sg-mg').checked:g.mg;g.title=storyTitle(g.k,...storyRange(g.k));}
 // 睫毛管理需要的時間（服務項目裡名稱有「睫毛管理」的，取最短的）
+// 比主要款式短、又至少 60 分鐘的服務時間（太短的卸睫不算）
+function shortDurs(main){return [...new Set((D.services||[]).filter(x=>x.on!==false&&x.dur>=60&&x.dur<main).map(x=>x.dur))].sort((x,y)=>x-y);}
+// ＊時段可以約的項目名稱
+function shortNames(fit,lo){const l=(D.services||[]).filter(x=>x.on!==false&&x.dur>=60&&x.dur<=fit&&x.dur>(lo||0)).sort((x,y)=>y.dur-x.dur).map(x=>x.name.replace(/睫毛管理（(上|下)睫毛）/,'$1睫毛管理').replace(/（.*?）|\(.*?\)/g,'').trim());return [...new Set(l)];}
 function mgDur(){const l=(D.services||[]).filter(x=>/睫毛管理/.test(x.name)&&x.dur>0).map(x=>x.dur);return l.length?Math.max(...l):90;}
 function sgGap(){return +((D.rules||{})['預約間隔分鐘'])||30;}
 // 智慧排滿：從最早可約的時間開始一個接一個排（同長度的預約，這樣排能排最多）
@@ -407,24 +411,35 @@ async function sgMake(){
  if(daysBetween(a,b)>61){toast('一次最多 62 天');return;}
  out.innerHTML=spin+' 正在計算空檔…';
  try{
-  const md=mgDur(),gap=sgGap(),useMg=g.mg!==false&&md<g.dur&&g.mode!=='all';
+  const gap=sgGap(),useMg=g.mg!==false&&g.mode!=='all';
   let days;
   if(g.mode==='smart'){
    // 每位美睫師各自排，再合併
    const st=g.staff?[g.staff]:((D.staff||[]).filter(x=>x.on).map(x=>x.id));const who=st.length?st:[''];
-   const per=await Promise.all(who.map(async sid=>{const [big,small]=await Promise.all([storyData(a,b,g.dur,sid),useMg?storyData(a,b,md,sid):Promise.resolve(null)]);return {big,small};}));
+   const SD=useMg?shortDurs(g.dur):[];
+   const per=await Promise.all(who.map(async sid=>{const [big,...sm]=await Promise.all([storyData(a,b,g.dur,sid)].concat(SD.map(m=>storyData(a,b,m,sid))));return {big,sm};}));
+   const fits=new Set();
    days=per[0].big.map((d0,i)=>{let open=false;const set=new Map();
-    per.forEach(({big,small})=>{const d=big[i];if(!d)return;open=open||d.open;if(!d.open)return;
+    per.forEach(({big,sm})=>{const d=big[i];if(!d)return;open=open||d.open;if(!d.open)return;
      const P=packDay(d.times,g.dur,gap);P.out.forEach(t=>set.set(toHM(t),''));
-     if(useMg&&small&&small[i]){const Q=packDay(small[i].times,md,gap,P.busy);Q.out.forEach(t=>{const k=toHM(t);if(!set.has(k))set.set(k,'*');});}});
+     if(SD.length&&sm[0]&&sm[0][i]){
+      // 先用最短的項目把零碎時間排滿，再看每個時段最長能放哪個項目
+      const Q=packDay(sm[0][i].times,SD[0],gap,P.busy),stars=Q.out;
+      stars.forEach((t,j)=>{const others=P.busy.concat(stars.filter((_,k)=>k!==j).map(x=>[x,x+SD[0]]));let fit=SD[0];
+       SD.forEach((m,k)=>{const ok=sm[k]&&sm[k][i]&&sm[k][i].times.map(toMin).includes(t)&&others.every(([s2,e2])=>t+m+gap<=s2||t>=e2+gap);if(ok)fit=Math.max(fit,m);});
+       fits.add(fit);const k2=toHM(t);if(!set.has(k2))set.set(k2,'#'+fit);});}});
     return {date:d0.date,open,times:[...set.keys()].sort().map(k=>k+set.get(k))};});
+   // 依每個短時段最長能做的項目分級：最長的標 ＊，次之 ＊＊，再次 ＊＊＊
+   const lv=[...fits].sort((x,y)=>y-x).slice(0,3);g.fits=lv;
+   days.forEach(d=>{d.times=d.times.map(t=>{const m=t.match(/^(\d\d:\d\d)#(\d+)$/);if(!m)return t;let k=lv.indexOf(+m[2]);if(k<0)k=lv.length-1;return m[1]+'*'.repeat(k+1);});});
   }else{
-   const [d1,mdays]=await Promise.all([storyData(a,b,g.dur,g.staff),useMg?storyData(a,b,md,g.staff):Promise.resolve(null)]);days=d1;
+   const SD=useMg?shortDurs(g.dur):[];g.fits=SD.length?[SD[0]]:[];
+   const [d1,mdays]=await Promise.all([storyData(a,b,g.dur,g.staff),SD.length?storyData(a,b,SD[0],g.staff):Promise.resolve(null)]);days=d1;
    const mm={};(mdays||[]).forEach(d=>mm[d.date]=d);
    days.forEach(d=>{if(g.mode==='fixed')d.times=d.times.filter(t=>g.pick.includes(t));
     if(useMg&&mm[d.date]&&d.open){const extra=mm[d.date].times.filter(t=>g.pick.includes(t)&&!d.times.includes(t));d.times=d.times.concat(extra.map(t=>t+'*')).sort();}});
   }
-  g.mgUsed=useMg&&days.some(d=>d.times.some(t=>/\*$/.test(t)));
+  g.mgUsed=useMg&&days.some(d=>d.times.some(t=>/\*$/.test(t)));if(g.mgUsed)g.fits=(g.fits||[]).filter((f,k)=>days.some(d=>d.times.some(t=>new RegExp('[^*]\\*{'+(k+1)+'}$').test(t))));
   const cv=await drawStory(days,a,b,g);
   const url=cv.toDataURL('image/png');U.sgUrl=url;U.sgName=`空檔_${a}_${b}.png`;
   out.innerHTML=`<img src="${url}" alt="空檔圖預覽" style="width:100%;max-width:300px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15)"><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-a="sgSave">⬇️ 下載 PNG</button>${navigator.canShare?'<button class="btn ghost" data-a="sgShare">分享／存到相簿</button>':''}</div><p class="sub">手機上如果下載沒反應，可以長按圖片儲存。</p>`;
@@ -446,7 +461,7 @@ async function drawStory(days,a,b,g){
  const lists={};let maxL=1;days.forEach(d=>{let ls=d.times.slice();if(ls.length>5&&!ls.some(t=>/\*$/.test(t)))ls=mergeRuns(ls,+((D.rules||{})['時段間隔'])||30);if(ls.length>5)ls=ls.slice(0,4).concat(['+'+(ls.length-4)]);lists[d.date]=ls;maxL=Math.max(maxL,ls.length);});
  const PX=90,PW=W-PX*2,R=PW/2,HEAD=R+225,TOPM=60,BOT=60;
  // 白色區塊拉長：盡量用滿整張圖的高度，每一列平均分配
- const area=H-TOPM-BOT-HEAD-(g.mgUsed?120:60);
+ const area=H-TOPM-BOT-HEAD-(g.mgUsed?80+40*((g.fits||[1]).length):60);
  let rh=Math.min(area/weeks,62+42*maxL+60),lh=Math.max(26,Math.min(42,(rh-74)/maxL));
  const PH=H-TOPM-BOT,PY=TOPM,GOFF=Math.max(0,(area-rh*weeks)/2);   // 區塊固定拉滿，月曆放中間
  // 拱門白色區塊
@@ -469,10 +484,11 @@ async function drawStory(days,a,b,g){
   else{x.fillStyle=d?SOFT:FAINT;x.font=`700 24px ${MONO}`;x.fillText(num,cx,cy+1);}
   if(!d)continue;
   if(!d.open||!ls.length){x.fillStyle='#6b5e57';x.font=`700 ${Math.round(lh*0.9)}px ${SER}`;x.fillText(!d.open?'休':'滿',cx,cy+34+lh*0.6);continue;}
-  x.fillStyle=INK;sp(1);let f0=fs;x.font=`600 ${f0}px ${MONO}`;while(f0>14&&ls.some(t=>x.measureText(t.replace(/\*$/,'')).width>cw-30)){f0--;x.font=`600 ${f0}px ${MONO}`;}
-  ls.forEach((t,j)=>{const star=/\*$/.test(t),tt=t.replace(/\*$/,''),yy=cy+34+lh*(j+0.6);x.font=`600 ${f0}px ${MONO}`;x.textAlign='center';x.fillText(tt,cx,yy);if(star){const w2=x.measureText(tt).width;x.font=`700 ${Math.round(f0*0.8)}px ${MONO}`;x.textAlign='left';x.fillText('*',cx+w2/2+1,yy-f0*0.22);x.textAlign='center';}});sp(0);
+  x.fillStyle=INK;sp(1);let f0=fs;x.font=`600 ${f0}px ${MONO}`;while(f0>14&&ls.some(t=>x.measureText(t.replace(/\*+$/,'')).width>cw-30)){f0--;x.font=`600 ${f0}px ${MONO}`;}
+  ls.forEach((t,j)=>{const sn=(t.match(/\*+$/)||[''])[0],star=!!sn,tt=t.replace(/\*+$/,''),yy=cy+34+lh*(j+0.6);x.font=`600 ${f0}px ${MONO}`;x.textAlign='center';x.fillText(tt,cx,yy);if(star){const w2=x.measureText(tt).width;x.font=`700 ${Math.round(f0*0.8)}px ${MONO}`;x.textAlign='left';x.fillText(sn,cx+w2/2+1,yy-f0*0.22);x.textAlign='center';}});sp(0);
  }
- if(g.mgUsed){x.fillStyle=INK;x.font=`600 30px ${SER}`;x.textAlign='center';x.fillText('＊ 睫毛管理時段',W/2,PY+PH-48);}
+ if(g.mgUsed){const fl=(g.fits&&g.fits.length?g.fits:[90]);x.fillStyle=INK;x.textAlign='center';
+  fl.forEach((fit,k)=>{const nm=shortNames(fit,fl[k+1]||0);const txt=`${'＊'.repeat(k+1)} 可約 ${fit} 分鐘內項目：${nm.slice(0,3).join('、')}${nm.length>3?' 等':''}`;let f=28;x.font=`600 ${f}px ${SER}`;while(f>18&&x.measureText(txt).width>PW-110){f--;x.font=`600 ${f}px ${SER}`;}x.fillText(txt,W/2,PY+PH-40-(fl.length-1-k)*40);});}
  return cv;
 }
 
