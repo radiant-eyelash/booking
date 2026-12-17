@@ -62,13 +62,14 @@ h2 small{font-family:var(--fb);font-size:12px;color:var(--sub);font-weight:400}
 .pl.vip .bn,.pl.vip .plus{color:#F0DC93}
 .pl.vip .gift{color:#E7DCC2;border-color:rgba(255,255,255,.25)}
 .pl.vip li:before{color:#F0DC93}
-.rules{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:16px;overflow:hidden}
-.rules div{padding:10px 12px;font-size:12.5px;text-align:center;color:#4a433b;border-top:1px solid var(--line);border-left:1px solid var(--line);margin:-1px 0 0 -1px}
-@media(min-width:620px){.rules{grid-template-columns:repeat(3,1fr)}}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:16px;padding:4px 16px}
+.rules div{padding:11px 0 11px 16px;font-size:13.5px;color:#4a433b;border-top:1px solid var(--line);position:relative}
+.rules div:first-child{border-top:0}
+.rules div:before{content:"・";position:absolute;left:0;color:var(--gold)}
 /* 底部 */
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(250,247,242,0))}
 .bar a{display:block;max-width:688px;margin:0 auto;text-align:center;background:#06C755;color:#fff;font-weight:700;padding:13px;border-radius:999px;text-decoration:none;font-size:16px;box-shadow:0 6px 18px rgba(6,199,85,.25)}
-footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 96px}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 16px 110px;line-height:2}
 footer a{color:var(--sub)}
 /* 大圖 */
 .vw{position:fixed;inset:0;background:rgba(20,16,12,.86);z-index:20;display:none;align-items:flex-end;justify-content:center}
@@ -165,7 +166,7 @@ function use(x){
  C=x;C.services=(C.services||[]).filter(s=>s.on!==false);
  $('shop').textContent=C.shop||'曜顏室 · 藝術美睫設計';document.title=(C.shop||'')+'｜款式・價目・儲值';
  const L=C.links||{};if(L.line)$('lineBtn').href=L.line;
- $('foot').innerHTML=[C.address?esc(C.address):'',C.phone?`<a href="tel:${esc(C.phone)}">${esc(C.phone)}</a>`:'',L.instagram?`<a href="${esc(L.instagram)}">Instagram</a>`:'',L.map?`<a href="${esc(L.map)}">Google 地圖</a>`:''].filter(Boolean).join('　·　');
+ $('foot').innerHTML=(C.address?esc(C.address)+'<br>':'')+[C.phone?`<a href="tel:${esc(C.phone)}">${esc(C.phone)}</a>`:'',L.instagram?`<a href="${esc(L.instagram)}">Instagram</a>`:'',L.map?`<a href="${esc(L.map)}">Google 地圖</a>`:''].filter(Boolean).join('　·　');
  render();
 }
 (async()=>{
