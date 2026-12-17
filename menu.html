@@ -76,8 +76,8 @@ footer a{color:var(--sub)}
 </style>
 </head>
 <body>
-<header><div class="en">RADIANT EYELASH</div><h1 id="shop">曜顏室 · 藝術美睫設計</h1><p id="sub">款式介紹・價目表・儲值方案</p></header>
-<nav><div class="wrap"><button data-t="style" class="on">款式介紹</button><button data-t="price">價目表</button><button data-t="wallet">儲值方案</button></div></nav>
+<header><div class="en">RADIANT EYELASH</div><h1 id="shop">曜顏室 · 藝術美睫設計</h1><p id="sub">款式介紹・價目表・會員儲值方案</p></header>
+<nav><div class="wrap"><button data-t="style" class="on">款式介紹</button><button data-t="price">價目表</button><button data-t="wallet">會員儲值方案</button></div></nav>
 <main class="wrap" id="main"><div class="load">載入中…</div></main>
 <footer id="foot"></footer>
 <div class="bar"><a id="lineBtn" href="https://line.me/R/ti/p/@jux2303z">LINE 預約・諮詢</a></div>
@@ -106,20 +106,20 @@ function vPrice(){
  let h='';
  cats().forEach(c=>{
   const l=C.services.filter(s=>s.on!==false&&s.cat===c);
-  h+=`<h2>${esc(c)}</h2><div class="pt"><div class="hd"><span>項目</span><span style="text-align:center">時間</span><span class="num">原價</span><span class="num">儲值價</span></div>`+
+  h+=`<h2>${esc(c)}</h2><div class="pt"><div class="hd"><span>項目</span><span style="text-align:center">時間</span><span class="num">原價</span><span class="num">會員價</span></div>`+
    l.map(s=>`<div class="r"><span class="n">${esc(s.name)}</span><span class="d">${s.dur?s.dur+' 分':''}</span><span class="num">${money(s.price)}</span><span class="num mem">${s.member?money(s.member):'—'}</span></div>`).join('')+`</div>`;
  });
  const ad=(C.addons||[]).filter(a=>a.on!==false);
- if(ad.length)h+=`<h2>加購項目</h2><div class="pt add"><div class="hd"><span>項目</span><span class="num">原價</span><span class="num">儲值價</span></div>`+ad.map(a=>`<div class="r"><span class="n">${esc(a.name)}</span><span class="num">${money(a.price)}</span><span class="num mem">${a.member?money(a.member):'—'}</span></div>`).join('')+`</div>`;
+ if(ad.length)h+=`<h2>加購項目</h2><div class="pt add"><div class="hd"><span>項目</span><span class="num">原價</span><span class="num">會員價</span></div>`+ad.map(a=>`<div class="r"><span class="n">${esc(a.name)}</span><span class="num">${money(a.price)}</span><span class="num mem">${a.member?money(a.member):'—'}</span></div>`).join('')+`</div>`;
  const dp=Math.max(0,...C.services.map(s=>+s.deposit||0));
- h+=`<p class="note">・儲值價為儲值會員專屬價格。<br>・預約需支付定金${dp?' '+money(dp):''}保留時段，可用刷卡、轉帳或儲值金支付。</p>`;
+ h+=`<p class="note">・會員價為會員專屬價格。<br>・預約需支付定金${dp?' '+money(dp):''}保留時段，可用刷卡、轉帳或儲值金支付。</p>`;
  return h;
 }
 function vWallet(){
  const P=(C.plans&&C.plans.length?C.plans:[{pay:3000,bonus:300},{pay:10000,bonus:1500}]).slice().sort((a,b)=>a.pay-b.pay);
  const top=P[P.length-1];
- let h=`<h2>儲值方案<small>儲值越多送越多</small></h2><div class="plans">`+P.map(p=>{const best=p===top&&P.length>1;
-  return `<div class="pl ${best?'best':''}">${best?'<span class="tag">最划算</span>':''}<div class="pay">${money(p.pay)}</div><div class="get">送 ${money(p.bonus)}，共可用 <b>${money(+p.pay+ +p.bonus)}</b></div><ul><li>每次消費享「儲值價」</li><li>預約定金可直接用儲值金支付</li>${p.pay>=10000?'<li>🎂 生日當月 8 折（每年一次）</li>':''}</ul></div>`;}).join('')+`</div>`;
+ let h=`<h2>會員儲值方案<small>儲值越多送越多</small></h2><div class="plans">`+P.map(p=>{const best=p===top&&P.length>1;
+  return `<div class="pl ${best?'best':''}">${best?'<span class="tag">最划算</span>':''}<div class="pay">${money(p.pay)}</div><div class="get">送 ${money(p.bonus)}，共可用 <b>${money(+p.pay+ +p.bonus)}</b></div><ul><li>每次消費享「會員價」</li><li>預約定金可直接用儲值金支付</li>${p.pay>=10000?'<li>🎂 生日當月 8 折（每年一次）</li>':''}</ul></div>`;}).join('')+`</div>`;
  h+=`<div class="rules"><b>儲值說明</b><ul style="padding-left:18px;margin:6px 0 0"><li>到店現場即可儲值，可用現金、轉帳、刷卡。</li><li>儲值金可在 LINE 查詢餘額（點選單「會員中心」）。</li><li>儲值金不可兌換現金。</li></ul></div>`;
  return h;
 }
@@ -131,7 +131,7 @@ function render(){
 async function openSt(id){
  const s=C.services.find(x=>x.id===id);if(!s)return;
  const box=$('vwb');
- box.innerHTML=`<div class="imgs" id="imgs">${s.img?`<img src="${s.img}" alt="${esc(s.name)}">`:''}</div><div class="dots" id="dots"></div><div class="in"><h3>${esc(s.name)}</h3><div class="pr">${money(s.price)}${s.member?`<span style="color:var(--sub);font-weight:400;font-size:13px">・儲值價 ${money(s.member)}</span>`:''}${s.dur?`<span style="color:var(--sub);font-weight:400;font-size:13px">・約 ${s.dur} 分鐘</span>`:''}</div>${s.desc?`<div class="ds">${esc(s.desc)}</div>`:''}</div>`;
+ box.innerHTML=`<div class="imgs" id="imgs">${s.img?`<img src="${s.img}" alt="${esc(s.name)}">`:''}</div><div class="dots" id="dots"></div><div class="in"><h3>${esc(s.name)}</h3><div class="pr">${money(s.price)}${s.member?`<span style="color:var(--sub);font-weight:400;font-size:13px">・會員價 ${money(s.member)}</span>`:''}${s.dur?`<span style="color:var(--sub);font-weight:400;font-size:13px">・約 ${s.dur} 分鐘</span>`:''}</div>${s.desc?`<div class="ds">${esc(s.desc)}</div>`:''}</div>`;
  $('vw').classList.add('on');document.body.style.overflow='hidden';
  try{const r=await fetch(API+'?action=photos&id='+encodeURIComponent(id)).then(r=>r.json());
   if(r.ok&&r.imgs&&r.imgs.length&&$('vw').classList.contains('on')){$('imgs').innerHTML=r.imgs.map(u=>`<img src="${u}" alt="${esc(s.name)}">`).join('');$('dots').textContent=r.imgs.length>1?`左右滑動看更多（${r.imgs.length} 張）`:'';}}catch(e){}
