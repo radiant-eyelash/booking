@@ -628,6 +628,8 @@ addEventListener('hashchange',()=>location.reload());
   for(const k in r.fields){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=r.fields[k];fm.appendChild(i);}
   document.body.appendChild(fm);fm.submit();return;
  }
+ // 一般開啟（不是刷卡、不是會員資料）→ 轉到獨立瀏覽頁
+ if(!(QA.get('tab')==='mine'||QA.get('bind'))&&!DEMO){location.replace('https://radiant-eyelash.github.io/booking/menu.html'+(location.hash||''));return;}
  const CK='lash-cfg:'+CONFIG.API_URL;
  const useCfg=x=>{cfg=x;applyLook(cfg.look);cfg.services=cfg.services.filter(y=>y.on!==false);cfg.addons=(cfg.addons||[]).filter(y=>y.on!==false);document.title=(cfg.shop||'美睫')+'｜款式介紹';};
  let cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||'null');if(!cached||!cached.ok)cached=null;}catch(_){}
