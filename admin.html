@@ -161,6 +161,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 .seg{display:flex;gap:6px}
 .qr{width:140px;height:140px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .err{color:var(--bad);font-size:14px;margin-top:8px}
+.nbres{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}.nbhit{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:9px 12px;border:1px solid var(--line,#e6dccb);border-radius:10px;background:#fff;cursor:pointer;font:inherit}.nbhit span{color:#8b8277;font-size:13px}.nbhit:hover{border-color:#c8a96a}
 </style>
 </head>
 <body>
@@ -170,7 +171,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-17m';                         // 這版後台需要的後端版本
+const NEED='2026-12-20a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -617,12 +618,19 @@ function openNewBk(day){
  ${D.addons.length?`<label>加購</label>${D.addons.map(a=>`<label class="check"><input type="checkbox" data-nadd="${esc(a.id)}"> ${esc(a.name)}（${money(a.price)}）</label>`).join('')}`:''}
  <div class="grid g2"><div><label for="nb-date">日期 <em>*</em></label><input id="nb-date" type="date" value="${esc(day||D.today)}"></div><div><label for="nb-time">開始時間 <em>*</em></label><input id="nb-time" type="time" step="900" value="${esc(D.weekly.start||'11:00')}"></div></div>
  ${D.staff.length?`<label for="nb-staff">服務人員</label><select id="nb-staff">${staffOpts('')}</select>`:''}
+ <label for="nb-q">搜尋舊顧客（輸入手機或姓名）</label><input id="nb-q" type="search" autocomplete="off" placeholder="例如 0912 或 王小美"><div id="nb-res" class="nbres"></div>
  <div class="grid g2"><div><label for="nb-name">客人姓名 <em>*</em></label><input id="nb-name"></div><div><label for="nb-phone">手機 <em>*</em></label><input id="nb-phone" type="tel" inputmode="numeric" placeholder="0912345678"></div></div>
  <label for="nb-note">備註</label><textarea id="nb-note"></textarea>
  <label for="nb-st">狀態</label><select id="nb-st"><option value="已確認">已確認（已收定金或現場付款）</option><option value="待付定金">待付定金</option></select>
  <label class="check"><input id="nb-notify" type="checkbox" checked> 傳「預約成功」LINE 訊息給客人（客人已綁定 LINE 才會收到）</label>
  <p class="sub">後台新增的預約不受營業時段限制。</p><div id="nb-err" class="err"></div>`,
  `<div class="row end"><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="saveNewBk">建立預約</button></div>`);
+}
+function nbFind(){
+ const q=($('nb-q').value||'').trim().replace(/[\s-]/g,''),box=$('nb-res');if(!box)return;
+ if(!q){box.innerHTML='';return;}
+ const dig=/^\d+$/.test(q),L=(D.customers||[]).filter(c=>dig?String(c.phone||'').includes(q):String(c.name||'').replace(/\s/g,'').includes(q)).slice(0,8);
+ box.innerHTML=L.length?L.map(c=>`<button type="button" class="nbhit" data-a="nbPick" data-p="${esc(c.phone)}"><b>${esc(c.name||'（未填姓名）')}</b><span>${esc(c.phone)}${c.birthday?'・🎂 '+esc(String(c.birthday).slice(0,10)):''}</span></button>`).join(''):'<p class="sub" style="margin:6px 2px">找不到這位顧客，直接在下面填寫就會建立新顧客。</p>';
 }
 async function saveNewBk(el,force){
  const d={serviceId:$('nb-svc').value,addons:[...document.querySelectorAll('[data-nadd]:checked')].map(x=>x.dataset.nadd),date:$('nb-date').value,time:$('nb-time').value,
@@ -1256,7 +1264,7 @@ const ACT={
  reload:()=>reload(true).then(()=>toast('已更新')),
  set:el=>{U[el.dataset.k]=el.dataset.v;render();},
  st:el=>setStatus(el.dataset.id,el.dataset.v),
- newBk:el=>openNewBk(el.dataset.d),saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
+ newBk:el=>openNewBk(el.dataset.d),nbPick:el=>{const c=(D.customers||[]).find(x=>x.phone===el.dataset.p);if(!c)return;$('nb-name').value=c.name||'';$('nb-phone').value=c.phone;$('nb-q').value='';$('nb-res').innerHTML=`<p class="ok-t" style="margin:6px 2px">✔ 已帶入 ${esc(c.name||'')} ${esc(c.phone)}</p>`;},saveNewBk:el=>saveNewBk(el),editBk:el=>openEditBk(el.dataset.id),saveEditBk:el=>saveEditBk(el),
  cmon:async el=>{U.cym=ymAdd(U.cym,+el.dataset.v);render();await loadOlder(U.cym+'-01');},cday:el=>{U.cday=el.dataset.v;render();},
  storyOpen:()=>openStory(),sgCopy:()=>sgCopy(),sgM:el=>{sgRead();U.sg.mode=el.dataset.v;openStory();},sgT:el=>{const g=U.sg,v=el.dataset.v;if(v==='all')g.pick=[];else{g.pick=g.pick.includes(v)?g.pick.filter(t=>t!==v):g.pick.concat([v]).sort();}sgRead();openStory();},pageRefresh:()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());},coDel:el=>{U.coItems.splice(+el.dataset.i,1);coRender();},lineMsg:el=>openLineMsg(el.dataset.phone,el.dataset.name,el.dataset.bk),lmTpl:el=>{$('lm-text').value=U.lmT[+el.dataset.i][1];},lmSend:el=>lmSend(el),saveDone:async()=>{const m=Object.assign({},D.msgs,{doneTitle:$('dn-title').value.trim(),doneHead:$('dn-head').value.trim(),doneNote:$('dn-note').value.trim()||' ',doneBtn:$('dn-btn').value.trim()||' ',doneShow:[...document.querySelectorAll('[data-done]')].filter(x=>x.checked).map(x=>x.dataset.done).join(',')||'svc'});if(!m.doneTitle)m.doneTitle=D.msgDefault.doneTitle;if(!m.doneHead)m.doneHead=D.msgDefault.doneHead;const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已儲存，下一位預約的客人就會看到新版');reload(true);}else toast(r.error);},resetDone:async()=>{const m=Object.assign({},D.msgs);['doneTitle','doneHead','doneShow','doneNote','doneBtn'].forEach(k=>m[k]=D.msgDefault[k]);const r=await call('adminSaveMsgs',{msgs:m});if(r.ok){toast('已恢復預設');reload(true);}else toast(r.error);},lineCheck:async el=>{const o=$('lc-out');o.innerHTML=spin+' 檢查中…';const r=await call('adminLineCheck',{});if(!r.ok){o.innerHTML=`<p class="bad-t">${esc(r.error)}</p>`;return;}
  o.innerHTML=!r.token?'<p class="bad-t">✘ 還沒設定 LINE_TOKEN</p>':!r.valid?`<p class="bad-t">✘ 權杖無效或已過期，請到 Apps Script 的指令碼屬性換成新的 LINE_TOKEN</p><p class="sub">${esc(r.err)}</p>`:`<p class="ok-t">✔ 權杖正常，連到的官方帳號：<b>${esc(r.name)}</b>（${esc(r.basicId)}）</p>${r.menu?'<p class="ok-t">✔ 圖文選單正常</p>':'<p class="bad-t">✘ 這個官方帳號還沒有圖文選單，請到「選單設計」按「發布到 LINE」</p>'}`;},ownerCode:async()=>{const r=await call('adminOwnerCode',{});if(!r.ok){toast(r.error);return;}U.ownerCode=r.code;render();},ownerOff:async()=>{const r=await call('adminUnsetOwner',{});if(!r.ok){toast(r.error);return;}U.ownerCode=null;toast('已停止傳 LINE 給你');reload(true);},ownerRe:()=>{U.ownerCode=null;reload(true);},bkImport:()=>openBkImport(),bkiGo:()=>bkiGo(),sgK:el=>{sgRead();U.sg.k=el.dataset.v;U.sg.title=null;openStory();},sgMake:()=>sgMake(),sgSave:()=>sgSave(),sgShare:()=>sgShare(),
@@ -1374,6 +1382,7 @@ document.addEventListener('compositionend',e=>{const t=e.target;U.composing=fals
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.coi!==undefined){const it=U.coItems&&U.coItems[+t.dataset.coi];if(!it)return;if(t.dataset.f==='price'){it.price=Math.max(0,Math.round(+t.value||0));const el=document.querySelector('#co-items .co-tot b:last-of-type');if(el)el.textContent=money(coSum());coCalc();}else it.name=t.value;return;}
+ if(t.id==='nb-q'){nbFind();return;}
  if(t.dataset.k&&t.tagName==='INPUT'){U[t.dataset.k]=t.value;if(e.isComposing||U.composing)return;render();return;}
  if(t.dataset.co!==undefined){coCalc();return;}
  if(t.dataset.lv){const[i,k]=t.dataset.lv.split(':');MK().levels[+i][k]=k==='name'?t.value:+t.value||0;return;}
