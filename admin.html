@@ -584,8 +584,8 @@ VIEW.cal=()=>{
   const dl=live.filter(b=>b.date===ds),grp={};dl.forEach(b=>{const k=b.staff||'';grp[k]=(grp[k]||0)+1;});
   const dots=D.staff.length?`<span style="display:flex;flex-wrap:wrap;gap:3px">${Object.keys(grp).map(k=>`<span class="dot" style="background:${staffColor(k)};color:#fff">${grp[k]}</span>`).join('')}</span>`:`<span class="dot">${n}</span>`;
   const paid=dl.filter(b=>b.bill).length,bk=(D.blocks||[]).filter(x=>x.date===ds).length,lv=(D.leaves||[]).filter(x=>x.date===ds&&(!U.cst||x.staff===U.cst)).length;
-  h+=`<button class="day ${o.open?'':'off'} ${ds===U.cday?'sel':''} ${ds===t?'tdy':''}" data-a="cday" data-v="${ds}"><span>${i}${bk?' <span title="有關閉時段">🔒</span>':''}${lv?' <span title="有人請假">🌴</span>':''}</span>${n?dots:`<small>${o.open?'':'休'}</small>`}${paid?`<small title="已結帳">🧾${paid}</small>`:''}</button>`;}
- h+=`</div><p class="sub">只顯示 60 天前到未來的預約。🧾＝已結帳　🔒＝有關閉時段　🌴＝有人請假</p></div>`;
+  h+=`<button class="day ${o.open?'':'off'} ${ds===U.cday?'sel':''} ${ds===t?'tdy':''}" data-a="cday" data-v="${ds}"><span>${i}${bk?' <span title="有關閉時段">🔒</span>':''}${lv?' <span title="有人請假">🌴</span>':''}</span>${n?dots:`<small>${o.open?'':'休'}</small>`}</button>`;}
+ h+=`</div><p class="sub">只顯示 60 天前到未來的預約。🔒＝有關閉時段　🌴＝有人請假</p></div>`;
  const list=live.filter(b=>b.date===U.cday).sort((a,b)=>a.start.localeCompare(b.start));
  h+=`<div class="card"><h3>${esc(nice(U.cday))} <small>${list.length} 筆</small></h3>`;
  if(D.staff.length&&list.length){
