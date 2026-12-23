@@ -89,7 +89,7 @@ textarea{min-height:90px;resize:vertical}
 .top-ref{margin-left:auto;white-space:nowrap}
 .line-btn{background:#06C755!important;color:#fff!important;border-color:#06C755!important}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--mute);white-space:nowrap}
-.tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}
+.tag.s0{background:#fbeedd;color:var(--warn)}.tag.s1{background:#fdf3d8;color:#8a6d1c}.tag.s2{background:#e3f0e7;color:var(--ok)}.tag.s3{background:#ece7f5;color:#5d4a8a}.tag.s4{background:#f3e2df;color:var(--bad)}.tag.s5{background:#5b524a;color:#fff}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-size:15px}.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--gold)}
 .sw{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);margin:0;color:var(--ink);font-size:15px}.sw input{width:20px;height:20px;accent-color:var(--gold2);flex:none;margin-top:3px}.sw b{display:block;font-weight:500}.sw small{color:var(--mute);font-size:13px}
 .sigpad{width:100%;height:160px;background:#fff;border:1px dashed var(--gold);border-radius:12px;touch-action:none}
@@ -171,10 +171,10 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-23c';                         // 這版後台需要的後端版本
+const NEED='2026-12-23d';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
-const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
+const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消','未到'];
 const FONTS=[['Noto Sans TC','思源黑體（預設，俐落好讀）'],['Noto Serif TC','思源宋體（典雅）'],['LXGW WenKai TC','霞鶩文楷（手寫楷書感）'],['Iansui','芫荽（溫柔手寫）'],['Huninn','粉圓（圓潤可愛）'],['Chiron Sung HK','昭源宋體（細緻宋體）'],['Chiron Hei HK','昭源黑體（現代黑體）']];
 const SIZES=['小','標準','大','特大'];
 
@@ -511,13 +511,14 @@ function bkCard(b,showDate){
  if(b.status==='待付定金')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">已收到定金</button>`);
  if(b.status==='待確認')acts.push(`<button class="btn sm" data-a="st" data-id="${esc(b.id)}" data-v="已確認">確認預約</button>`);
  if(b.status==='已確認')acts.push(`<button class="btn sm" data-a="checkout" data-id="${esc(b.id)}">結帳</button><button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已完成">直接完成</button>`);
- if(b.status!=='已取消'&&b.status!=='已完成')acts.push(`<button class="btn sm bad" data-a="st" data-id="${esc(b.id)}" data-v="已取消">取消</button>`);
- if(b.status==='已取消'||b.status==='已完成')acts.push(`<button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已確認">改回已確認</button>`);
+ if(b.status==='已確認'&&b.date<=D.today)acts.push(`<button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="未到">未到</button>`);
+ if(b.status!=='已取消'&&b.status!=='已完成'&&b.status!=='未到')acts.push(`<button class="btn sm bad" data-a="st" data-id="${esc(b.id)}" data-v="已取消">取消</button>`);
+ if(b.status==='已取消'||b.status==='已完成'||b.status==='未到')acts.push(`<button class="btn sm ghost" data-a="st" data-id="${esc(b.id)}" data-v="已確認">改回已確認</button>`);
  acts.push(`<button class="btn sm ghost" data-a="editBk" data-id="${esc(b.id)}">修改</button>`);
  if(b.hasLine)acts.push(`<button class="btn sm line-btn" data-a="lineMsg" data-phone="${esc(b.phone)}" data-name="${esc(b.name)}" data-bk="${esc(b.id)}">💬 LINE</button>`);
  const sn=staffName(b.staff);
  return `<div class="item bk" style="${b.staff&&D.staff.length?`border-left:4px solid ${staffColor(b.staff)}`:''}"><div class="tm">${showDate?`<small>${esc(nice(b.date))}</small>`:''}<b>${esc(b.start)}</b><small>– ${esc(b.end)}</small></div><div>
- <div class="hd"><span class="t">${esc(b.name)}</span>${b.hasLine?'<span class="tag" style="background:#06C755;color:#fff" title="已綁定 LINE">LINE</span>':''}${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
+ <div class="hd"><span class="t">${esc(b.name)}</span>${b.hasLine?'<span class="tag" style="background:#06C755;color:#fff" title="已綁定 LINE">LINE</span>':''}${stTag(b.status)}${paidTag(b)}${sn?staffTag(b.staff):''}${(()=>{const c=(D.customers||[]).find(x=>x.phone===b.phone);return c&&c.noshow?`<span class="tag s5" title="這位客人曾經未到">⚠ 未到 ${c.noshow} 次</span>`:'';})()}<span class="sp"></span><span class="sub">${money(b.price)}</span></div>
  <p class="sub">${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p>
  <p class="sub">${(()=>{const bd=bdOf(b);return bd?`<a role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" data-a="custOpen" data-v="${esc(b.phone)}" title="打開顧客資料卡">🎂 ${esc(bd)}</a>・`:'';})()}<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.first==='是'?'・<b class="warn-t">新客</b>':''}${b.deposit?'・定金 '+money(b.deposit):''}${b.payMethod?'・'+esc(b.payMethod):''}${b.last5?'・後五碼 <b>'+esc(b.last5)+'</b>':''}${b.source&&b.source!==b.payMethod?'・'+esc(b.source):''}</p>
  ${b.note?`<p class="sub">📝 ${esc(b.note)}</p>`:''}${b.bill?`<p class="sub">🧾 ${esc(b.bill)}</p>`:''}<div class="row" style="margin-top:8px">${acts.join('')}</div></div></div>`;
@@ -664,6 +665,7 @@ async function setStatus(id,s){
  const b=D.bookings.find(x=>x.id===id);if(!b)return;
  let w='';if(s==='已取消'&&b.payMethod==='儲值金'&&b.deposit>0){const dd=daysBetween(D.today,b.date);w=dd>=7?`\n\n💰 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約還有 ${dd} 天，取消後會自動退回儲值金。`:`\n\n⚠️ 這筆用儲值金付了定金 ${money(b.deposit)}，距離預約只剩 ${dd} 天（少於 7 天），依規定定金不退回。`;}
  if(s==='已取消'&&!confirm(`確定取消 ${b.name} ${nice(b.date)} ${b.start} 的預約？${w}`))return;
+ if(s==='未到'&&!confirm(`確定把 ${b.name} ${nice(b.date)} ${b.start} 標記為「未到」？\n\n不會傳訊息給客人，已付的定金不會退回。顧客資料卡會記錄未到次數。`))return;
  const r=await call('adminStatus',{id,status:s});if(r.ok&&r.same){toast(s==='已確認'?'這筆系統已經自動確認過了（客人已付款），不用再按':'狀態本來就是「'+s+'」');reload(true);return;}if(r.ok){b.status=s;toast(r.refund?(r.refund.amount?`已取消，定金 ${money(r.refund.amount)} 已退回儲值金`:`已取消，定金 ${money(r.refund.kept)} 不退回`):'已更新為「'+s+'」');if(r.refund)reload(true);else render();}else toast(r.error);
 }
 
@@ -730,7 +732,7 @@ VIEW.cust=()=>{
 async function custOpen(phone){
  const c=D.customers.find(x=>x.phone===phone)||{phone,name:''};U.edit=c;
  openModal('顧客資料',`<div class="row"><div class="av">${esc((c.name||'?').slice(0,1))}</div><div><b>${esc(c.name)}</b><p class="sub" style="margin:0"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></div></div>
- <div class="grid g3" style="margin-top:12px"><div class="kpi"><small>完成次數</small><b>${c.count||0}</b></div><div class="kpi"><small>上次來店</small><b style="font-size:16px">${esc(nice(c.lastDone)||'—')}</b></div><div class="kpi"><small>下次預約</small><b style="font-size:16px">${esc(nice(c.next)||'—')}</b></div></div>
+ <div class="grid g4" style="margin-top:12px"><div class="kpi"><small>完成次數</small><b>${c.count||0}</b></div><div class="kpi"><small>未到次數</small><b style="${c.noshow?'color:var(--bad)':''}">${c.noshow||0}</b></div><div class="kpi"><small>上次來店</small><b style="font-size:16px">${esc(nice(c.lastDone)||'—')}</b></div><div class="kpi"><small>下次預約</small><b style="font-size:16px">${esc(nice(c.next)||'—')}</b></div></div>
  ${mkBox(c.phone)}
  <div class="card" style="background:var(--soft);margin:12px 0;padding:10px 12px"><b>LINE：</b>${c.line?'<span style="color:#06C755;font-weight:700">已綁定</span>':'<span class="sub">還沒綁定</span>'}
  ${c.line?`<div class="row" style="margin-top:6px"><button class="btn sm line-btn" data-a="lineMsg" data-phone="${esc(c.phone)}" data-name="${esc(c.name)}">💬 傳 LINE</button><button class="btn sm ghost" data-a="custUnbind">解除 LINE 綁定</button></div><p class="sub" style="margin:4px 0 0">解除後，客人下次傳訊息給官方帳號時，會被要求重新輸入手機號碼綁定。</p>`:'<p class="sub" style="margin:4px 0 0">客人輸入錯手機、綁不到舊資料時：找到用錯手機綁定的那一筆顧客，把下面的「手機」改成正確的號碼，LINE 綁定、預約、儲值金、點數會一起搬過去。</p>'}</div>
@@ -1105,7 +1107,7 @@ const yes=v=>v==='是';
 VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
  const tabs=`<div class="tabs">${[['base','基本資訊'],['hours','營業時間'],['rules','預約規則'],['collect','顧客資料收集']].map(([k,t])=>`<button class="${U.stab===k?'on':''}" data-a="set" data-k="stab" data-v="${k}">${t}</button>`).join('')}</div>`;
  if(U.stab==='base')return tabs+`<div class="card"><h3>基本資訊</h3><label for="sy-churn">幾天沒回來算流失客</label><input id="sy-churn" type="number" min="7" value="${D.other.churn||30}">
- <label for="sy-book">預約網頁網址</label><input id="sy-book" value="${esc(D.other.bookUrl||'')}"><label for="sy-liff">LIFF 網址（https://liff.line.me/…）</label><input id="sy-liff" value="${esc(D.other.liff||'')}">
+ <div style="display:none"><input id="sy-book" value="${esc(D.other.bookUrl||'')}"><input id="sy-liff" value="${esc(D.other.liff||'')}"></div>
  <p class="sub">店名、地址、電話、店標、公告在「系統設定 → 店家資料」修改。</p><button class="btn wide" data-a="saveBase">儲存變更</button></div>`;
  if(!R)return tabs+`<div class="alert"><span class="sp">後端還是舊版，請先更新 Code.gs 並部署。</span></div>`;
  const top=`<div class="alert info"><span class="sp">✔ 顧客目前約得到：${D.services.filter(x=>x.on).length} 個服務・最遠可約到 ${esc(lastDay(R))}</span></div>`;
@@ -1144,7 +1146,7 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
   <button class="btn wide" data-a="saveRules">儲存變更</button>`;}
  const em=yes(R['收集Email']);
  return tabs+top+`<div class="card"><h3>顧客資料收集</h3><p class="sub">顧客預約時要填哪些資料、怎麼填。</p>
- ${sw('rc-web',yes(R['網頁表單收資料']),'改用網頁表單收顧客資料（隱私防護）','顧客在網頁上填資料，不會留在 LINE 聊天紀錄。')}
+ <div style="display:none">${sw('rc-web',false,'','')}</div>
  ${sw('rc-mail',em,'預約時收集顧客 Email','LINE 預約會多問一步 Email（顧客可跳過）。')}
  ${sw('rc-mreq',yes(R['Email必填']),'Email 設為必填',em?'網頁預約每位都要填；LINE 只要求新顧客。':'需要先開啟上方「預約時收集顧客 Email」才能設為必填。',!em)}
  ${sw('rc-bday',R['收集生日']!=='否','預約時收集顧客生日','生日用在生日祝福與生日優惠，沒在用可關閉。')}
@@ -1153,7 +1155,7 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
  ${sw('rc-intro',yes(R['開場白開啟']),'個資收集前先發開場白','LINE 問資料之前，先說一段為什麼要填。')}
  <label for="rc-introt">個資收集開場白（自訂）</label><textarea id="rc-introt" style="min-height:150px">${esc(R['個資開場白'])}</textarea><p class="sub">LINE 問姓名、手機之前顯示的說明，可用 {顧客名稱}、{店名}。</p>
  ${sw('rc-greet',yes(R['招呼語開啟']),'個資收集完成後發招呼語','顧客填完資料後，訊息開頭先打招呼。')}
- <label for="rc-greett">個資收集完成招呼語（自訂）</label><textarea id="rc-greett">${esc(R['完成招呼語'])}</textarea><p class="sub">填完資料那則訊息的開頭；改用網頁表單收資料時不會出現。</p>
+ <label for="rc-greett">個資收集完成招呼語（自訂）</label><textarea id="rc-greett">${esc(R['完成招呼語'])}</textarea><p class="sub">填完資料那則訊息的開頭。</p>
  <button class="btn wide" data-a="saveCollect">儲存變更</button></div>`;
 };
 function lastDay(R){const t=D.today;let e=R['可提前單位']==='月'?(()=>{const p=t.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1+(+R['可提前數值']||1),p[2])).toISOString().slice(0,10);})():addDays(t,+R['可提前數值']||30);if(R['預約截止日期']&&R['預約截止日期']<e)e=R['預約截止日期'];return e;}
