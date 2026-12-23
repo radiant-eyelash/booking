@@ -528,7 +528,7 @@ VIEW.dash=()=>{
  const t=D.today,ym=t.slice(0,7),bk=D.bookings,live=bk.filter(b=>b.status!=='已取消');
  const today=live.filter(b=>b.date===t).sort((a,b)=>a.start.localeCompare(b.start));
  const pend=bk.filter(b=>b.status==='待付定金'||b.status==='待確認').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
- const doneM=bk.filter(b=>b.status==='已完成'&&b.date.slice(0,7)===ym),rev=doneM.reduce((s,b)=>s+b.price,0);
+ const doneM=bk.filter(b=>b.status==='已完成'&&b.date.slice(0,7)===ym),rev=doneM.reduce((s,b)=>s+(b.paid!=null?b.paid:b.price),0);
  const futureM=live.filter(b=>b.date.slice(0,7)===ym&&b.date>=t&&b.status!=='已完成').reduce((s,b)=>s+b.price,0);
  const newC=live.filter(b=>b.first==='是'&&b.date.slice(0,7)===ym).length;
  const doneT=today.filter(b=>b.status==='已完成'),revT=doneT.reduce((s,b)=>s+(b.paid!=null?b.paid:b.price),0);
