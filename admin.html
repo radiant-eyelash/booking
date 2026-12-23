@@ -171,7 +171,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-20a';                         // 這版後台需要的後端版本
+const NEED='2026-12-23a';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消'];
@@ -235,8 +235,7 @@ const NAV=[
  ['svc','服務與人員','lash',[['items','服務項目'],['staff','員工管理'],['shift','班表與請假'],['days','店休與營業日']]],
  ['member','會員與行銷','gift',[['ticket','票券與計次券'],['wallet','儲值金']]],
  ['line','LINE 官方帳號','chat',[['lset','LINE 設定'],['menu','選單設計'],['bot','聊天室預約']]],
- ['page','公開頁面','page',[['design','店面設計']]],
- ['sys','系統設定','gear',[['shop','店家設定'],['pay','收款方式'],['noti','通知']]]
+ ['sys','系統設定','gear',[['design','店家資料'],['shop','店家設定'],['pay','收款方式'],['noti','通知']]]
 ];
 function navTitle(){const n=NAV.find(x=>x[0]===U.v);if(!n)return['',''];const s=n[3]&&n[3].find(x=>x[0]===U.s);return[n[1],s?s[1]:''];}
 function go(v,s,keep){const n=NAV.find(x=>x[0]===v);U.v=v;U.s=s||(n&&n[3]?n[3][0][0]:'');location.hash=U.v+(U.s?'/'+U.s:'');render();if(keep)openSide();window.scrollTo(0,0);}
@@ -293,7 +292,7 @@ function sideView(){
  ${stores.length>1?`<select class="storesel" data-a="store" aria-label="切換商店">${stores.map((s,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}</div>
  <ul class="nav">${NAV.map(([k,t,ic,subs])=>`<li class="${U.v===k?'on':''}"><button data-a="go" data-v="${k}">${IC[ic]}<span>${t}</span></button>
  ${subs&&U.v===k?`<ul class="sub">${subs.map(([s,st])=>`<li><button class="${U.s===s?'on':''}" data-a="go" data-v="${k}" data-s="${s}">${st}</button></li>`).join('')}</ul>`:''}</li>`).join('')}</ul>
- <div style="padding:16px 8px 0;border-top:1px solid var(--line);margin-top:14px"><a class="btn ghost sm" href="${esc(bookUrl())}" target="_blank" rel="noopener">開啟預約頁</a> <button class="btn ghost sm" data-a="logout">登出</button></div>`;
+ <div style="padding:16px 8px 0;border-top:1px solid var(--line);margin-top:14px"><a class="btn ghost sm" href="menu.html" target="_blank" rel="noopener">款式・價目頁</a> <button class="btn ghost sm" data-a="logout">登出</button></div>`;
 }
 function openSide(){$('side')&&$('side').classList.add('open');$('dim')&&$('dim').classList.add('open');}
 function closeSide(){$('side')&&$('side').classList.remove('open');$('dim')&&$('dim').classList.remove('open');}
@@ -1088,19 +1087,15 @@ VIEW.bot=()=>doneCard()+`<div class="card"><h3>聊天室預約</h3><p>Webhook �
 
 /* ---- 店面設計 ---- */
 VIEW.design=()=>{const s=D.shop,L=s.links||{},lk=s.look||{};
- return `<div class="card"><h3>預約頁顯示 <small>切換後立即生效</small></h3>
- <label class="check"><input type="checkbox" data-a="sysToggle" data-v="testMode" ${D.sys.testMode?'checked':''}> 測試模式（暫不公開）：陌生人只看到「即將開放」，不能預約</label>
- <label class="check"><input type="checkbox" data-a="sysToggle" data-v="marquee" ${D.sys.marquee?'checked':''}> 在預約頁上方顯示「剛剛有人預約」（姓名遮一字，不顯示電話）</label>
- <a class="btn ghost" href="${esc(bookUrl())}${bookUrl().includes('?')?'&':'?'}preview=1" target="_blank" rel="noopener">預覽預約頁</a></div>
- <div class="card"><h3>店家資訊</h3>
+ return `<div class="card"><h3>店家資訊</h3>
  <div class="row"><div id="sh-logo">${s.logo?`<img src="${esc(s.logo)}" alt="店標" style="width:72px;height:72px;border-radius:18px;object-fit:cover;border:1px solid var(--line)">`:'<div class="av" style="width:72px;height:72px;border-radius:18px">LOGO</div>'}</div><label class="up">上傳店標（正方形）<input type="file" accept="image/*" data-file="logo"></label>${s.logo?'<button class="btn sm ghost" data-a="logoOff">移除</button>':''}</div>
  <label for="sh-shop">店名</label><input id="sh-shop" value="${esc(s.shop)}">
  <div class="grid g2"><div><label for="sh-hours">營業時間（顯示用）</label><input id="sh-hours" value="${esc(s.hours)}"></div><div><label for="sh-phone">電話</label><input id="sh-phone" value="${esc(s.phone)}"></div></div>
  <label for="sh-addr">地址</label><input id="sh-addr" value="${esc(s.address)}">
- <label for="sh-notice">關於我們／公告（顯示在預約頁上方）</label><textarea id="sh-notice" style="min-height:160px">${esc(s.notice)}</textarea></div>
+ <label for="sh-notice">公告（顯示在款式・價目頁最上方）</label><textarea id="sh-notice" style="min-height:160px">${esc(s.notice)}</textarea></div>
  <div class="card"><h3>社群連結</h3><div class="grid g2"><div><label for="ln-ig">Instagram</label><input id="ln-ig" value="${esc(L.instagram)}"></div><div><label for="ln-line">LINE 加好友連結</label><input id="ln-line" value="${esc(L.line)}"></div><div><label for="ln-map">Google 地圖</label><input id="ln-map" value="${esc(L.map)}"></div><div><label for="ln-mail">Email</label><input id="ln-mail" value="${esc(L.email)}"></div></div></div>
- <div class="card"><h3>主題外觀</h3><div class="grid g3"><div><label for="lk-h">標題字體</label><select id="lk-h">${FONTS.map(f=>`<option value="${f[0]}" ${lk.head===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></div><div><label for="lk-b">內文字體</label><select id="lk-b">${FONTS.map(f=>`<option value="${f[0]}" ${lk.body===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></div><div><label for="lk-s">文字大小</label><select id="lk-s">${SIZES.map(z=>`<option ${lk.size===z?'selected':''}>${z}</option>`).join('')}</select></div></div></div>
- <button class="btn wide" data-a="saveDesign">儲存店面設計</button>`;};
+ <div class="card" style="display:none"><h3>主題外觀</h3><div class="grid g3"><div><label for="lk-h">標題字體</label><select id="lk-h">${FONTS.map(f=>`<option value="${f[0]}" ${lk.head===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></div><div><label for="lk-b">內文字體</label><select id="lk-b">${FONTS.map(f=>`<option value="${f[0]}" ${lk.body===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></div><div><label for="lk-s">文字大小</label><select id="lk-s">${SIZES.map(z=>`<option ${lk.size===z?'selected':''}>${z}</option>`).join('')}</select></div></div></div>
+ <button class="btn wide" data-a="saveDesign">儲存店家資料</button><p class="sub" style="text-align:center"><a href="menu.html" target="_blank" rel="noopener">開啟款式・價目・儲值頁</a></p>`;};
 async function saveShop(mut,msg){const s=clone(D.shop),p=clone(D.deposit),o=clone(D.other);s.links=s.links||{};s.look=s.look||{};mut(s,p,o);const r=await call('adminSaveShop',{shop:s,deposit:p,other:o});if(r.ok){toast(msg||'已儲存');await reload(true);}else toast(r.error);return r.ok;}
 async function sysToggle(k,v){const r=await call('adminSaveSystem',{sys:{[k]:v}});if(r.ok){D.sys[k]=v;toast('已更新');render();}else{toast(r.error);render();}}
 
@@ -1113,7 +1108,7 @@ VIEW.shop=()=>{U.stab=U.stab||'hours';const R=D.rules;
  const tabs=`<div class="tabs">${[['base','基本資訊'],['hours','營業時間'],['rules','預約規則'],['collect','顧客資料收集']].map(([k,t])=>`<button class="${U.stab===k?'on':''}" data-a="set" data-k="stab" data-v="${k}">${t}</button>`).join('')}</div>`;
  if(U.stab==='base')return tabs+`<div class="card"><h3>基本資訊</h3><label for="sy-churn">幾天沒回來算流失客</label><input id="sy-churn" type="number" min="7" value="${D.other.churn||30}">
  <label for="sy-book">預約網頁網址</label><input id="sy-book" value="${esc(D.other.bookUrl||'')}"><label for="sy-liff">LIFF 網址（https://liff.line.me/…）</label><input id="sy-liff" value="${esc(D.other.liff||'')}">
- <p class="sub">店名、地址、電話、店標在「公開頁面 → 店面設計」修改。</p><button class="btn wide" data-a="saveBase">儲存變更</button></div>`;
+ <p class="sub">店名、地址、電話、店標、公告在「系統設定 → 店家資料」修改。</p><button class="btn wide" data-a="saveBase">儲存變更</button></div>`;
  if(!R)return tabs+`<div class="alert"><span class="sp">後端還是舊版，請先更新 Code.gs 並部署。</span></div>`;
  const top=`<div class="alert info"><span class="sp">✔ 顧客目前約得到：${D.services.filter(x=>x.on).length} 個服務・最遠可約到 ${esc(lastDay(R))}</span></div>`;
  if(U.stab==='hours'){const per=yes(R['每日不同營業時間']),W=R['每日營業時段']||{};
