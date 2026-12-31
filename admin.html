@@ -172,7 +172,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-31b';                         // 這版後台需要的後端版本
+const NEED='2026-12-31c';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消','未到'];
@@ -970,7 +970,8 @@ function tplEdit(i){const t=i>=0?MK().tpls[i]:{id:'',name:'',type:'折價券',am
  <label for="tp-t">類型</label><select id="tp-t"><option ${t.type==='折價券'?'selected':''}>折價券</option><option ${t.type==='計次券'?'selected':''}>計次券</option></select>
  <label for="tp-k">折價方式（折價券用）</label><select id="tp-k"><option value="amt" ${t.pct>0?'':'selected'}>折抵固定金額</option><option value="pct" ${t.pct>0?'selected':''}>打折（百分比）</option></select>
  <div class="grid g2"><div><label for="tp-a">折抵金額，或折扣 %（例如 9 折填 10）</label><input id="tp-a" type="number" min="0" value="${t.pct>0?t.pct:t.amount}"></div><div><label for="tp-c">可用次數（計次券用）</label><input id="tp-c" type="number" min="1" value="${t.count}"></div>
- <div><label for="tp-d">有效天數（0 = 不限）</label><input id="tp-d" type="number" min="0" value="${t.days}"></div><div><label for="tp-p">售價（計次券參考用）</label><input id="tp-p" type="number" min="0" value="${t.price}"></div></div>`,
+ <div><label for="tp-d">有效天數（0 = 不限）</label><input id="tp-d" type="number" min="0" value="${t.days}"></div><div><label for="tp-p">售價（計次券參考用）</label><input id="tp-p" type="number" min="0" value="${t.price}"></div>
+ <div><label for="tp-f">開始使用日（選填）</label><input id="tp-f" type="date" value="${esc(t.from||'')}"></div><div><label for="tp-u">固定到期日（選填，填了就不看有效天數）</label><input id="tp-u" type="date" value="${esc(t.until||'')}"></div></div>`,
  `<div class="row">${i>=0?'<button class="btn bad" data-a="tplDel">刪除</button>':''}<span style="flex:1"></span><button class="btn ghost" data-a="closeModal">取消</button><button class="btn" data-a="tplOk">確定並儲存</button></div>`);}
 
 VIEW.wallet=()=>{const m=MK(),bal=Object.keys(m.bal).filter(p=>m.bal[p]>0).sort((a,b)=>m.bal[b]-m.bal[a]),tot=bal.reduce((s,p)=>s+m.bal[p],0);
@@ -1337,7 +1338,7 @@ const ACT={
  tkIssue:async el=>{const to=U.tto||'one',phones=to==='one'?[$('ti-p').value]:targets(to);if(!phones.length||!phones[0]){toast('請選擇顧客');return;}if(phones.length>1&&!confirm(`發給 ${phones.length} 位顧客？`))return;el.disabled=true;const r=await call('adminTicketIssue',{tpl:$('ti-t').value,phones,note:$('ti-n').value});el.disabled=false;if(r.ok){toast('已發出 '+r.count+' 張');U.tph='';reload(true);}else toast(r.error);},
  tkAct:async el=>{const op=el.dataset.op;if(op!=='restore'&&!confirm(op==='use'?'核銷一次（扣一次）？':'作廢這張票券？'))return;const r=await call('adminTicketAct',{id:el.dataset.v,op});if(r.ok){toast('已更新');reload(true);}else toast(r.error);},
  tplEdit:el=>tplEdit(+el.dataset.i),
- tplOk:()=>{const i=U.edit.i,isPct=$('tp-k').value==='pct',t={id:i>=0?MK().tpls[i].id:'',name:$('tp-n').value.trim(),type:$('tp-t').value,amount:isPct?0:+$('tp-a').value||0,pct:isPct?Math.min(100,+$('tp-a').value||0):0,count:+$('tp-c').value||1,days:+$('tp-d').value||0,price:+$('tp-p').value||0};if(!t.name){toast('請填名稱');return;}if(i>=0)MK().tpls[i]=t;else MK().tpls.push(t);closeModal();saveMk('範本已儲存');},
+ tplOk:()=>{const i=U.edit.i,isPct=$('tp-k').value==='pct',t={id:i>=0?MK().tpls[i].id:'',name:$('tp-n').value.trim(),type:$('tp-t').value,amount:isPct?0:+$('tp-a').value||0,pct:isPct?Math.min(100,+$('tp-a').value||0):0,count:+$('tp-c').value||1,days:+$('tp-d').value||0,price:+$('tp-p').value||0,from:$('tp-f').value||'',until:$('tp-u').value||''};if(!t.name){toast('請填名稱');return;}if(i>=0)MK().tpls[i]=t;else MK().tpls.push(t);closeModal();saveMk('範本已儲存');},
  tplDel:()=>{if(!confirm('刪除這個範本？已發出的票券不受影響。'))return;MK().tpls.splice(U.edit.i,1);closeModal();saveMk('已刪除');},
  quick:el=>{const p=el.dataset.v,k=el.dataset.k;closeModal();if(k==='wallet'){U.wph=p;go('member','wallet');}else if(k==='points'){go('member','points');setTimeout(()=>{$('pa-p')&&($('pa-p').value=p);},0);}else{U.tto='one';U.tph=p;go('member','ticket');}},
  mlay:el=>{U.menu.layout=el.dataset.v;render();},mimgOff:()=>{U.menuImg=null;render();},mpub:()=>publishMenu(),
