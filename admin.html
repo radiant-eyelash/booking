@@ -172,7 +172,7 @@ table.t th{color:var(--mute);font-weight:500;font-size:12px}
 <script>
 'use strict';
 /* ========== 設定 ========== */
-const NEED='2026-12-31e';                         // 這版後台需要的後端版本
+const NEED='2026-12-31f';                         // 這版後台需要的後端版本
 const BOOK_BASE='https://radiant-eyelash.github.io/booking/';
 const DEFAULT_STORE={name:'曜顏室 · 藝術美睫設計',api:'https://script.google.com/macros/s/AKfycbx_0TqKnBZuKrwV1I7V3u_wOov-RA_bJtlmm-G5AkdynSeOowgUQHErU-bkehUmB-X7/exec'};
 const WD='日一二三四五六',STATUS=['待付定金','待確認','已確認','已完成','已取消','未到'];
@@ -1001,14 +1001,19 @@ function walletExpiryCard(m){const W=m.wallet||{days:365,remind:60,auto:false,ms
 
 /* ---- 結帳 ---- */
 function openCheckout(id){
- const b=D.bookings.find(x=>x.id===id);if(!b)return;const m=MK(),p=b.phone,lv=lvDisc(p),tk=m.tickets.filter(t=>t.phone===p&&t.state==='可用');
+ const b=D.bookings.find(x=>x.id===id);if(!b)return;const m=MK(),p=b.phone,lv=lvDisc(p),tkAll=m.tickets.filter(t=>t.phone===p&&t.state==='可用'),gifts=tkAll.filter(t=>t.type==='折價券'&&!t.amount&&!(t.pct>0)),tk=tkAll.filter(t=>!gifts.includes(t)),soon=m.tickets.filter(t=>t.phone===p&&t.state==='未開始');
  const dep=b.status==='已確認'?(b.deposit>0&&/轉帳|信用卡|儲值金/.test(b.payMethod)?b.deposit:b.payMethod==='舊系統'?(/已付清/.test(b.note||'')?1e9:/已付[訂定]金/.test(b.note||'')?b.deposit:0):0):0;U.edit={b,dep};
  const sv=D.services.find(x=>x.name===b.service);U.coBase={svc:sv?(((m.bal[p]||0)>0&&sv.member>0)?sv.member:sv.price):null};const vip=(m.bal[p]||0)>0,vipPrice=vip&&sv&&sv.member>0?sv.member+D.addons.filter(a=>(b.addons||'').split('、').includes(a.name)).reduce((s,a)=>s+(a.member>0?a.member:a.price),0):0,basePrice=vipPrice&&vipPrice<b.price?vipPrice:b.price;
  openModal('結帳',`<p class="sub">${esc(b.name)}・${esc(b.phone)}・${esc(b.service)}${b.addons?'＋'+esc(b.addons):''}</p><p class="sub">${mkLine(p)||'一般會員'}</p>
  <label>消費項目（可以修改名稱、價格，或刪除、新增）</label><div id="co-items" class="co-items"></div>
  <div class="row" style="margin-top:6px"><select id="co-addsel" style="flex:1"><option value="">＋ 新增項目…</option><optgroup label="服務項目">${D.services.filter(x=>x.on!==false).map(x=>`<option value="s:${esc(x.id)}">${esc(x.name)}（${money(vip&&x.member>0?x.member:x.price)}）</option>`).join('')}</optgroup>${D.addons.length?`<optgroup label="加購項目">${D.addons.filter(a=>a.on).map(a=>`<option value="a:${esc(a.id||a.name)}">${esc(a.name)}（${money(vip&&a.member>0?a.member:a.price)}）</option>`).join('')}</optgroup>`:''}<option value="c:">自訂項目（自己輸入名稱和價格）</option></select></div>
  <label for="co-disc">折扣金額${lv.disc<100?`（${esc(m.lv[p]||'')} ${discTxt(lv.disc)}，已帶入）`:''}</label><input id="co-disc" data-co type="number" min="0" value="0">
- ${tk.length?`<label for="co-tk">使用票券</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:t.amount?`（折 ${money(t.amount)}）`:'（金額請自行在折扣調整）'}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
+ <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--line,#e6dccb);border-radius:10px;background:#fff"><b style="font-size:14px">顧客的票券</b>
+ ${!tkAll.length&&!soon.length?'<p class="sub" style="margin:4px 0 0">這位顧客目前沒有票券。</p>':''}
+ ${tk.length?`<label for="co-tk">折扣券（擇一，會直接折抵金額）</label><select id="co-tk" data-co><option value="">不使用</option>${tk.map(t=>`<option value="${esc(t.id)}" data-type="${esc(t.type)}" data-amt="${t.amount}" data-pct="${t.pct||0}">${esc(t.name)}${t.type==='計次券'?`（剩 ${t.left} 次）`:t.pct>0?`（${pctTxt(t.pct)}）`:`（折 ${money(t.amount)}）`}</option>`).join('')}</select><div id="co-tvw" style="display:none"><label for="co-tv">這張計次券抵多少錢</label><input id="co-tv" data-co type="number" min="0" value="${b.price}"></div>`:''}
+ ${gifts.length?`<p class="sub" style="margin:8px 0 2px">贈品券（勾選＝這次送出，結帳後標記為已兌換；需要折價請在上方折扣填）</p>${gifts.map(t=>`<label class="check" style="margin:2px 0"><input type="checkbox" class="co-gift" value="${esc(t.id)}"> ${esc(t.name)}</label>`).join('')}`:''}
+ ${soon.length?`<p class="sub" style="margin:8px 0 0">還不能用：${soon.map(t=>esc(t.name)+'（'+esc(((t.note||'').match(/起用 (\d{4}-\d{2}-\d{2})/)||[])[1]||'')+' 起）').join('、')}</p>`:''}
+ </div>
  ${false&&(m.pts[p]||0)>0?`<label for="co-pt">使用點數（有 ${m.pts[p]} 點，1 點 = ${money(m.points.value)}）</label><input id="co-pt" data-co type="number" min="0" max="${m.pts[p]}" value="0">`:''}
  <div class="card" style="background:var(--soft);padding:10px 12px;margin:12px 0"><b>顧客現場儲值</b>（選填）
  ${m.plans.length?`<div class="chips" style="margin-top:6px">${m.plans.map(x=>`<button class="chip" data-a="coPlan" data-pay="${x.pay}" data-bonus="${x.bonus}">儲 ${money(x.pay)}${x.bonus?' 送 '+money(x.bonus):''}</button>`).join('')}</div>`:''}
@@ -1055,7 +1060,7 @@ function coCalc(){const v=coVals(),el=$('co-sum');if(!el)return;const per=MK().p
  <div class="hb" style="grid-template-columns:1fr auto"><span><b>本次消費</b></span><b>${money(v.net)}</b></div>${v.w?`<div class="hb" style="grid-template-columns:1fr auto"><span>儲值金支付</span><span>-${money(v.w)}</span></div>`:''}${v.tu||v.tb?`<div class="hb" style="grid-template-columns:1fr auto"><span>現場儲值${v.tb?`（另送 ${money(v.tb)}）`:''}</span><span>+${money(v.tu)}</span></div>`:''}${v.w||v.tu||v.tb?`<p class="sub" style="margin:4px 0">結帳後儲值金餘額：${money(v.avail-v.w)}</p>`:''}${v.dep?`<div class="hb" style="grid-template-columns:1fr auto"><span>已付定金</span><span>-${money(v.dep)}</span></div>`:''}
  <div class="hb" style="grid-template-columns:1fr auto;font-size:16px"><span><b>現場要收</b></span><b class="serif" style="font-size:22px">${money(v.cash)}</b></div>${MK().points.on!==false&&MK().points.auto!==false?`<p class="sub">完成後自動集 ${Math.floor(v.net/per)} 點</p>`:''}`;}
 async function coGo(el){const v=coVals();el.disabled=true;el.innerHTML=spin;
- const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(U.edit.bday?'生日當月8折':'折扣'):'',ticket:v.ticket,ticketValue:v.tv,points:v.pts,wallet:v.w,topup:v.tu,topBonus:v.tb,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:U.coItems.filter(x=>x.kind!=='svc').map(x=>x.name),items:U.coItems.map(x=>({kind:x.kind,name:String(x.name||'').trim()||'項目',price:Math.max(0,Math.round(+x.price||0))}))});
+ const r=await call('adminCheckout',{id:U.edit.b.id,price:v.price,disc:v.disc,discNote:v.disc?(U.edit.bday?'生日當月8折':'折扣'):'',ticket:v.ticket,ticketValue:v.tv,gifts:[...document.querySelectorAll('.co-gift:checked')].map(x=>x.value),points:v.pts,wallet:v.w,topup:v.tu,topBonus:v.tb,method:$('co-m').value,note:$('co-n').value,sign:sigData(),addons:U.coItems.filter(x=>x.kind!=='svc').map(x=>x.name),items:U.coItems.map(x=>({kind:x.kind,name:String(x.name||'').trim()||'項目',price:Math.max(0,Math.round(+x.price||0))}))});
  if(r.ok){closeModal();toast(`結帳完成，現場收 ${money(r.cash)}${r.points?'，集 '+r.points+' 點':''}${r.lineSent?'，已傳 LINE 通知客人':''}`);reload(true);}else{el.disabled=false;el.textContent='確認結帳';$('co-err').textContent=r.error||'結帳失敗';}}
 
 /* ---- LINE 設定 ---- */
